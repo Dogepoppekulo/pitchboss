@@ -1,0 +1,36 @@
+{
+  "name": "pitchboss-27",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --no-file-parallelism --testTimeout=15000",
+    "test:fast": "vitest run tests/datapack-and-safety.test.ts tests/match-engine.test.ts tests/improvements.test.ts",
+    "sim:benchmark": "tsx src/match-engine/cli-benchmark.ts",
+    "sim:10season": "tsx src/match-engine/cli-10season.ts",
+    "sim:market": "tsx src/match-engine/cli-market-5season.ts",
+    "sim:balancer": "tsx src/match-engine/cli-balancer-10season.ts",
+    "data:sync": "node scripts/build-real-db.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.562.0",
+    "motion": "^15.0.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.1.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.8"
+  }
+}

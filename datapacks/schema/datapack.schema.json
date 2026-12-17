@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PitchBoss 27 Data Pack",
+  "description": "External override pack for league, club, player, and referee names/colors without modifying core simulation data.",
+  "type": "object",
+  "required": ["packId", "name", "version"],
+  "additionalProperties": false,
+  "properties": {
+    "packId": { "type": "string", "minLength": 2, "maxLength": 64 },
+    "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+    "version": { "type": "string", "minLength": 1, "maxLength": 24 },
+    "author": { "type": "string", "maxLength": 80 },
+    "description": { "type": "string", "maxLength": 300 },
+    "leagues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+          "shortName": { "type": "string", "minLength": 2, "maxLength": 16 },
+          "country": { "type": "string", "minLength": 2, "maxLength": 60 }
+        }
+      }
+    },
+    "clubs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+          "shortName": { "type": "string", "minLength": 2, "maxLength": 5 },
+          "stadiumName": { "type": "string", "minLength": 2, "maxLength": 80 },
+          "managerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+          "primaryColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "secondaryColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+        }
+      }
+    },
+    "players": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "firstName": { "type": "string", "minLength": 1, "maxLength": 50 },
+          "lastName": { "type": "string", "minLength": 1, "maxLength": 50 },
+          "nationality": { "type": "string", "minLength": 2, "maxLength": 50 }
+        }
+      }
+    },
+    "referees": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string", "minLength": 2, "maxLength": 80 }
+        }
+      }
+    }
+  }
+}

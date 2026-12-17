@@ -1,0 +1,36 @@
+{
+  "packId": "custom-legends-pack-v1",
+  "name": "Custom Club & Manager Tweaks (Sample Pack)",
+  "version": "1.0.0",
+  "author": "PitchBoss User",
+  "description": "Example runtime Data Pack overriding league display title, club colors, stadium, and manager on top of the 18-league real-world database.",
+  "leagues": [
+    {
+      "id": "league-serie-a",
+      "name": "Serie A Enilive",
+      "shortName": "SA"
+    }
+  ],
+  "clubs": [
+    {
+      "id": "real-club-44",
+      "name": "FC Internazionale Milano",
+      "shortName": "INT",
+      "stadiumName": "Stadio Giuseppe Meazza",
+      "primaryColor": "#00529f",
+      "secondaryColor": "#0b0e14"
+    },
+    {
+      "id": "real-club-47",
+      "name": "AC Milan",
+      "shortName": "ACM",
+      "stadiumName": "Stadio San Siro"
+    }
+  ],
+  "referees": [
+    {
+      "id": "ref-01",
+      "name": "Daniele Orsato"
+    }
+  ]
+}
