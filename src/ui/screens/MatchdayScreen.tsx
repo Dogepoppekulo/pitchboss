@@ -401,8 +401,8 @@ export const MatchdayScreen: React.FC<MatchdayScreenProps> = ({
             >
               <span className="font-semibold">
                 {injuryAlert
-                  ? `Infortunio in campo — ${injuryAlert}`
-                  : 'Intervallo (45\') — Controlla statistiche, modifica tattiche ed effettua sostituzioni prima del 2° tempo.'}
+                  ? `On-pitch injury — ${injuryAlert}`
+                  : "Half-Time (45') — Review stats, adjust tactics, and make substitutions before the 2nd half."}
               </span>
               <button
                 type="button"
@@ -427,7 +427,7 @@ export const MatchdayScreen: React.FC<MatchdayScreenProps> = ({
                 {isPlaying
                   ? 'Pause'
                   : isHalfTimePause
-                    ? 'Riprendi 2° Tempo'
+                    ? 'Resume 2nd Half'
                     : snapshot.minute === 0
                       ? 'Kick Off'
                       : 'Resume'}

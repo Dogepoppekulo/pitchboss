@@ -11,8 +11,11 @@ function clamp(v: number, min: number, max: number): number {
  */
 export function calculateXTV(player: Player, leaguePrestige: number): number {
   const ovr = player.baselineOvr;
-  // Exponential market curve matching modern football valuation (500k -> 140M)
-  const baseCurve = Math.pow(Math.max(1, ovr - 48) / 10, 3.05) * 320_000;
+  // Exponential market curve matching modern 2026/27 football valuation (€150k -> €150M)
+  const baseCurve =
+    ovr <= 50
+      ? 150_000
+      : Math.pow((ovr - 50) / 10, 4.75) * 140_000;
 
   const potentialBonus =
     player.age <= 24 ? 1 + Math.max(0, player.potential - ovr) * 0.042 : 1;
@@ -24,7 +27,7 @@ export function calculateXTV(player: Player, leaguePrestige: number): number {
   else if (player.age <= 31) {
     ageFactor = player.growthProfile === 'Late Bloomer' || player.growthProfile === 'Consistent Performer' ? 0.85 : 0.72;
   } else {
-    ageFactor = Math.max(0.22, 0.65 - (player.age - 31) * 0.11);
+    ageFactor = Math.max(0.24, 0.68 - (player.age - 31) * 0.1);
   }
 
   const contractFactor =

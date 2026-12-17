@@ -599,7 +599,7 @@ const CLUB_META_OVERRIDES = {
   // Spain - La Liga & Key La Liga 2
   'Real Madrid': { primary: '#ffffff', secondary: '#febe10', rivals: ['FC Barcelona', 'Atlético Madrid'] },
   'FC Barcelona': { primary: '#004d98', secondary: '#a50044', rivals: ['Real Madrid', 'RCD Espanyol'] },
-  'Atlético Madrid': { primary: '#cb3524', secondary: '#ffffff', rivals: ['Real Madrid'] },
+  'Atlético Madrid': { primary: '#cb3524', secondary: '#ffffff', rivals: ['Real Madrid'], logoUrl: 'https://tmssl.akamaized.net/images/wappen/head/13.png' },
   'Athletic Club': { primary: '#ee2523', secondary: '#ffffff', rivals: ['Real Sociedad'] },
   'Real Sociedad': { primary: '#0067b1', secondary: '#ffffff', rivals: ['Athletic Club'] },
   'Sevilla FC': { primary: '#ffffff', secondary: '#d4001f', rivals: ['Real Betis'] },
@@ -1611,7 +1611,7 @@ function extractEaPlayerNames(firstNameRaw, lastNameRaw, commonNameRaw) {
   if (common) {
     const toks = common.split(' ').filter(Boolean);
     if (toks.length === 1) {
-      return { firstName: toks[0], lastName: toks[0] };
+      return { firstName: '', lastName: toks[0] };
     }
     if (toks.length === 2) {
       return { firstName: toks[0], lastName: toks[1] };
@@ -2233,6 +2233,10 @@ async function main() {
             .map((c) => ({ ...c, tmClubEntry: null }))
         : [];
 
+    const usedGlobalEaIds = new Set(
+      eaFetchedClubs.flatMap((c) => c.players.map((p) => p.id.replace(/^real-p-/, '')))
+    );
+
     const enrichTmClubWithEa = (tc) => {
       const rawPlayers = tmPlayersByClubId.get(tc.clubId) || [];
       const seenEaIds = new Set();
@@ -2240,8 +2244,10 @@ async function main() {
         const k1 = normalizePlayerKey(`${tp.firstName} ${tp.lastName}`);
         const k2 = rawTmName ? normalizePlayerKey(rawTmName) : '';
         const eaHit = eaGlobalByName.get(k1) || eaGlobalByName.get(k2);
-        if (eaHit && !seenEaIds.has(String(eaHit.id))) {
-          seenEaIds.add(String(eaHit.id));
+        const eaIdStr = eaHit ? String(eaHit.id) : '';
+        if (eaHit && !seenEaIds.has(eaIdStr) && !usedGlobalEaIds.has(eaIdStr)) {
+          seenEaIds.add(eaIdStr);
+          usedGlobalEaIds.add(eaIdStr);
           const mapped = mapEaItemToRawPlayer(eaHit, ea26MetaById, leagueCfg.country);
           return {
             ...mapped,
@@ -2341,8 +2347,9 @@ async function main() {
         findBestEntryMatch(srcClub.name, tmAllClubEntries) ||
         findBestEntryMatch(srcClub.name, tmClubLogoEntries);
 
-      // Keep real club crests (prefer Transfermarkt real crest for unlicensed Serie A clubs!)
-      const logoUrl = tmMatch?.logo || srcClub.eaLogoUrl;
+      // Keep real club crests (prefer explicit override or Transfermarkt real crest for unlicensed Serie A clubs!)
+      const override = CLUB_META_OVERRIDES[srcClub.name];
+      const logoUrl = override?.logoUrl || tmMatch?.logo || srcClub.eaLogoUrl;
       if (logoUrl) logosMatched += 1;
 
       // Prioritize EA transparent RGBA cutout portraits FIRST, falling back to Transfermarkt
@@ -2369,7 +2376,6 @@ async function main() {
       if (wikiMgr || tmMgrName) managersMatched += 1;
 
       const wikiStd = findBestEntryMatch(srcClub.name, wikiMeta.stadiumsByTeam);
-      const override = CLUB_META_OVERRIDES[srcClub.name];
       const [fbPrimary, fbSecondary] = fallbackColor(srcClub.name);
       const formation =
         CLUB_FORMATION_OVERRIDES[srcClub.name] || inferClubFormationFromSquad(selected);

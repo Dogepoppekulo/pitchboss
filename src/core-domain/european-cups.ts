@@ -1,4 +1,5 @@
 import { createRng, SeededRng } from '../match-engine/prng';
+import { DEFAULT_SEASON_DATABASE_ID, SeasonDatabaseId } from './season-database';
 import { lookupRealClubUefaCoefficient } from './uefa-club-coefficients';
 import {
   Club,
@@ -37,7 +38,7 @@ export interface CountryUefaQuota {
 
 /**
  * Official 2027/28 UEFA Association Coefficient Ranking & Access List quotas
- * across the 13 Tier-1 countries currently present in PitchBoss 27.
+ * across the 13 Tier-1 countries currently present in PITCHBOSS.
  * Notably Portugal (#6, 73.166) sits ahead of Netherlands (#7, 67.929).
  */
 export const UEFA_COUNTRY_QUOTAS: Record<string, CountryUefaQuota> = {
@@ -660,7 +661,8 @@ export function getStandingsQualificationZone(
   league: League,
   rank: number,
   totalClubs: number,
-  epsCountries: readonly string[] = ['England', 'Spain']
+  epsCountries: readonly string[] = ['England', 'Spain'],
+  databaseSeason?: SeasonDatabaseId
 ): StandingsZone {
   if (league.promotionSpots > 0 && rank <= league.promotionSpots) {
     return 'PROMO';
@@ -669,6 +671,24 @@ export function getStandingsQualificationZone(
     return 'RELEG';
   }
   if (league.tier !== 1) return null;
+
+  if (databaseSeason === '00' || databaseSeason === '05') {
+    if (league.country === 'Italy' || league.country === 'Spain' || league.country === 'Germany') {
+      if (rank <= 2) return 'UCL';
+      if (rank <= 4) return 'UCL_Q';
+      if (rank <= 6) return 'UEL';
+      return null;
+    }
+    if (league.country === 'England' || league.country === 'France') {
+      if (rank <= 2) return 'UCL';
+      if (rank === 3) return 'UCL_Q';
+      if (rank <= 5) return 'UEL';
+      return null;
+    }
+    if (rank === 1) return 'UCL_Q';
+    if (rank <= 3) return 'UEL';
+    return null;
+  }
 
   const quota = UEFA_COUNTRY_QUOTAS[league.country];
   if (!quota) {
@@ -1443,7 +1463,8 @@ export function drawLeaguePhaseMatches(
   leaguePhaseDates: string[],
   baseSeed: number,
   uefaState?: UefaCoefficientsState,
-  titleHolderClubId?: string
+  titleHolderClubId?: string,
+  baseStartYear = 2026
 ): {
   entries: LeaguePhaseEntry[];
   fixtures: EuropeanMatchFixture[];
@@ -1894,7 +1915,8 @@ export function drawLeaguePhaseMatches(
 
   const numMds = ruleSet.leaguePhase.matchesPerTeam;
   const roundBuckets = assignMatchesToMatchdays(drawnPairs, numMds, createRng(baseSeed + 333));
-  const seasonLabel = `${2025 + season}/${String((26 + season) % 100).padStart(2, '0')}`;
+  const y1 = baseStartYear + season - 1;
+  const seasonLabel = `${y1}/${String((y1 + 1) % 100).padStart(2, '0')}`;
 
   const fixtures: EuropeanMatchFixture[] = [];
   for (let md = 0; md < numMds; md++) {
@@ -2509,9 +2531,11 @@ function buildEuropeanCupCompetition(params: {
   seed: number;
   uefaState?: UefaCoefficientsState;
   titleHolderClubId?: string;
+  baseStartYear?: number;
 }): CupCompetition {
   const ruleSet = DEFAULT_UEFA_RULESETS[params.shortName];
-  const calendar = getUefaSeasonCalendar(params.shortName, params.season);
+  const baseStartYear = params.baseStartYear ?? 2026;
+  const calendar = getUefaSeasonCalendar(params.shortName, params.season, baseStartYear);
   const { entries, fixtures } = drawLeaguePhaseMatches(
     params.participantIds,
     params.clubs,
@@ -2521,7 +2545,8 @@ function buildEuropeanCupCompetition(params: {
     calendar.leaguePhaseDates,
     params.seed,
     params.uefaState,
-    params.titleHolderClubId
+    params.titleHolderClubId,
+    baseStartYear
   );
 
   const matches: CupRoundMatch[] = fixtures.map((fx, idx) => ({
@@ -2761,13 +2786,18 @@ export function buildSeasonalCups(
   domesticCupWinnersByCountry: Record<string, string> = {},
   rng: SeededRng,
   priorityClubId?: string,
-  uefaState?: UefaCoefficientsState
+  uefaState?: UefaCoefficientsState,
+  baseStartYear = 2026,
+  databaseSeason: SeasonDatabaseId = DEFAULT_SEASON_DATABASE_ID
 ): {
   cups: CupCompetition[];
   qualification: EuropeanQualificationResult;
 } {
-  const y1 = 2025 + season;
+  const y1 = baseStartYear + season - 1;
   const y2 = y1 + 1;
+  const isEra00 = databaseSeason === '00';
+  const isEra05 = databaseSeason === '05';
+  const isPreConferenceEra = isEra00 || isEra05;
   const qualification = computeEuropeanQualification(
     leagues,
     clubs,
@@ -2789,13 +2819,29 @@ export function buildSeasonalCups(
     season,
     seed: baseSeed + 101,
     uefaState,
-    titleHolderClubId: uefaState?.titleHolders.UCL,
+    titleHolderClubId: isEra00 ? 'real-club-243' : isEra05 ? 'real-club-9' : uefaState?.titleHolders.UCL,
+    baseStartYear,
   });
   uclCup.qualifyingSummary = summerQual.uclSummary;
+  if (isEra00) {
+    uclCup.defendingChampionName = 'Real Madrid';
+    if (season === 1) {
+      uclCup.finalVenue = 'San Siro, Milan';
+    }
+    uclCup.historicalFormatNote =
+      '2000/01 Double Group Stage (32 -> 16 clubs, QF, SF, San Siro Final 23 May 2001)';
+  } else if (isEra05) {
+    uclCup.defendingChampionName = 'Liverpool';
+    if (season === 1) {
+      uclCup.finalVenue = 'Stade de France, Saint-Denis (Paris)';
+    }
+    uclCup.historicalFormatNote =
+      '2005/06 Group Stage (32 clubs, 8x4) -> R16 -> QF -> SF -> Paris Final (17 May 2006)';
+  }
 
   const uelCup = buildEuropeanCupCompetition({
     id: 'cup-uel',
-    name: 'UEFA Europa League',
+    name: isPreConferenceEra ? 'UEFA Cup' : 'UEFA Europa League',
     shortName: 'UEL',
     participantIds: qualification.uel36Ids,
     qualifyingIds: [],
@@ -2804,24 +2850,221 @@ export function buildSeasonalCups(
     season,
     seed: baseSeed + 202,
     uefaState,
-    titleHolderClubId: uefaState?.titleHolders.UEL,
+    titleHolderClubId: isEra00
+      ? 'real-club-325'
+      : isEra05
+        ? 'hist-05-club-cska-moscow'
+        : uefaState?.titleHolders.UEL,
+    baseStartYear,
   });
+  if (isEra00) {
+    uelCup.shortName = 'UC';
+    uelCup.defendingChampionName = 'Galatasaray';
+    if (season === 1) {
+      uelCup.finalVenue = 'Westfalenstadion, Dortmund';
+    }
+    uelCup.historicalFormatNote =
+      '2000/01 Knockout Format + 8 UCL 1st Group Stage 3rd-place drop-ins (Dortmund Final 16 May 2001)';
+  } else if (isEra05) {
+    uelCup.shortName = 'UC';
+    uelCup.defendingChampionName = 'CSKA Moscow';
+    if (season === 1) {
+      uelCup.finalVenue = 'Philips Stadion, Eindhoven';
+    }
+    uelCup.historicalFormatNote =
+      '2005/06 UEFA Cup (Group Stage + Knockout -> Eindhoven Final, 10 May 2006)';
+  }
   uelCup.qualifyingSummary = summerQual.uelSummary;
 
-  const ueclCup = buildEuropeanCupCompetition({
-    id: 'cup-uecl',
-    name: 'UEFA Conference League',
-    shortName: 'UECL',
-    participantIds: qualification.uecl36Ids,
-    qualifyingIds: qualification.ueclPlayoffIds,
-    clubs,
-    leagues,
-    season,
-    seed: baseSeed + 303,
-    uefaState,
-    titleHolderClubId: uefaState?.titleHolders.UECL,
-  });
-  ueclCup.qualifyingSummary = summerQual.ueclSummary;
+  const ueclCup = isPreConferenceEra
+    ? null
+    : buildEuropeanCupCompetition({
+        id: 'cup-uecl',
+        name: 'UEFA Conference League',
+        shortName: 'UECL',
+        participantIds: qualification.uecl36Ids,
+        qualifyingIds: qualification.ueclPlayoffIds,
+        clubs,
+        leagues,
+        season,
+        seed: baseSeed + 303,
+        uefaState,
+        titleHolderClubId: uefaState?.titleHolders.UECL,
+        baseStartYear,
+      });
+  if (ueclCup) {
+    ueclCup.qualifyingSummary = summerQual.ueclSummary;
+  }
+
+  const extraEra00Cups: CupCompetition[] = [];
+  if (isEra00 && season === 1) {
+    extraEra00Cups.push({
+      id: 'cup-uefa-super-cup',
+      name: 'UEFA Super Cup 2000',
+      shortName: 'USC',
+      scope: 'European',
+      tier: 'UCL',
+      format: 'KNOCKOUT',
+      participatingClubIds: ['real-club-243', 'real-club-325'],
+      currentRoundIndex: 0,
+      rounds: ['Final'],
+      roundDates: ['2000-08-25'],
+      finalVenue: 'Stade Louis II, Monaco',
+      defendingChampionName: 'Lazio (1999)',
+      historicalFormatNote: '2000 UEFA Super Cup • Real Madrid vs Galatasaray (25 Aug 2000, Monaco)',
+      matches: [
+        {
+          id: 'cup-uefa-super-cup-r0-m0',
+          roundName: 'Final',
+          roundIndex: 0,
+          homeClubId: 'real-club-243',
+          awayClubId: 'real-club-325',
+          played: false,
+          dateISO: '2000-08-25',
+          kickoffCET: '20:45',
+        },
+      ],
+    });
+    extraEra00Cups.push({
+      id: 'cup-supercoppa-ita',
+      name: 'Supercoppa Italiana 2000',
+      shortName: 'SCI',
+      scope: 'Domestic',
+      tier: 'Domestic',
+      country: 'Italy',
+      format: 'KNOCKOUT',
+      participatingClubIds: ['real-club-115841', 'real-club-44'],
+      currentRoundIndex: 0,
+      rounds: ['Final'],
+      roundDates: ['2000-09-08'],
+      finalVenue: 'Stadio Olimpico, Rome',
+      defendingChampionName: 'Parma (1999)',
+      historicalFormatNote: '2000 Supercoppa Italiana • Lazio vs Inter (8 Sep 2000, Rome)',
+      matches: [
+        {
+          id: 'cup-supercoppa-ita-r0-m0',
+          roundName: 'Final',
+          roundIndex: 0,
+          homeClubId: 'real-club-115841',
+          awayClubId: 'real-club-44',
+          played: false,
+          dateISO: '2000-09-08',
+          kickoffCET: '20:45',
+        },
+      ],
+    });
+  } else if (isEra05 && season === 1) {
+    extraEra00Cups.push({
+      id: 'cup-uefa-super-cup',
+      name: 'UEFA Super Cup 2005',
+      shortName: 'USC',
+      scope: 'European',
+      tier: 'UCL',
+      format: 'KNOCKOUT',
+      participatingClubIds: ['real-club-9', 'hist-05-club-cska-moscow'],
+      currentRoundIndex: 0,
+      rounds: ['Final'],
+      roundDates: ['2005-08-26'],
+      finalVenue: 'Stade Louis II, Monaco',
+      defendingChampionName: 'Valencia (2004)',
+      historicalFormatNote: '2005 UEFA Super Cup • Liverpool vs CSKA Moscow (26 Aug 2005, Monaco)',
+      matches: [
+        {
+          id: 'cup-uefa-super-cup-r0-m0',
+          roundName: 'Final',
+          roundIndex: 0,
+          homeClubId: 'real-club-9',
+          awayClubId: 'hist-05-club-cska-moscow',
+          played: false,
+          dateISO: '2005-08-26',
+          kickoffCET: '20:45',
+        },
+      ],
+    });
+    extraEra00Cups.push({
+      id: 'cup-supercoppa-ita',
+      name: 'Supercoppa Italiana 2005',
+      shortName: 'SCI',
+      scope: 'Domestic',
+      tier: 'Domestic',
+      country: 'Italy',
+      format: 'KNOCKOUT',
+      participatingClubIds: ['real-club-45', 'real-club-44'],
+      currentRoundIndex: 0,
+      rounds: ['Final'],
+      roundDates: ['2005-08-20'],
+      finalVenue: 'Stadio delle Alpi, Turin',
+      defendingChampionName: 'AC Milan (2004)',
+      historicalFormatNote: '2005 Supercoppa Italiana • Juventus vs Inter (20 Aug 2005, Turin)',
+      matches: [
+        {
+          id: 'cup-supercoppa-ita-r0-m0',
+          roundName: 'Final',
+          roundIndex: 0,
+          homeClubId: 'real-club-45',
+          awayClubId: 'real-club-44',
+          played: false,
+          dateISO: '2005-08-20',
+          kickoffCET: '21:00',
+        },
+      ],
+    });
+    extraEra00Cups.push({
+      id: 'cup-community-shield',
+      name: 'FA Community Shield 2005',
+      shortName: 'CS',
+      scope: 'Domestic',
+      tier: 'Domestic',
+      country: 'England',
+      format: 'KNOCKOUT',
+      participatingClubIds: ['real-club-5', 'real-club-1'],
+      currentRoundIndex: 0,
+      rounds: ['Final'],
+      roundDates: ['2005-08-07'],
+      finalVenue: 'Millennium Stadium, Cardiff',
+      defendingChampionName: 'Arsenal (2004)',
+      historicalFormatNote: '2005 FA Community Shield • Chelsea vs Arsenal (7 Aug 2005, Millennium Stadium, Cardiff)',
+      matches: [
+        {
+          id: 'cup-community-shield-r0-m0',
+          roundName: 'Final',
+          roundIndex: 0,
+          homeClubId: 'real-club-5',
+          awayClubId: 'real-club-1',
+          played: false,
+          dateISO: '2005-08-07',
+          kickoffCET: '16:00',
+        },
+      ],
+    });
+    extraEra00Cups.push({
+      id: 'cup-supercopa-esp',
+      name: 'Supercopa de España 2005',
+      shortName: 'SCE',
+      scope: 'Domestic',
+      tier: 'Domestic',
+      country: 'Spain',
+      format: 'KNOCKOUT',
+      participatingClubIds: ['real-club-241', 'real-club-449'],
+      currentRoundIndex: 0,
+      rounds: ['Final'],
+      roundDates: ['2005-08-20'],
+      finalVenue: 'Camp Nou, Barcelona (1st Leg: 13 Aug at Betis)',
+      historicalFormatNote: '2005 Supercopa de España • Barcelona vs Real Betis (Legs: 13 Aug & 20 Aug 2005)',
+      matches: [
+        {
+          id: 'cup-supercopa-esp-r0-m0',
+          roundName: 'Final',
+          roundIndex: 0,
+          homeClubId: 'real-club-241',
+          awayClubId: 'real-club-449',
+          played: false,
+          dateISO: '2005-08-20',
+          kickoffCET: '22:00',
+        },
+      ],
+    });
+  }
 
   const domesticCups: CupCompetition[] = DOMESTIC_CUP_DEFS.map((def) => {
     const countryLeagues = leagues
@@ -2852,9 +3095,41 @@ export function buildSeasonalCups(
         : bracketSize === 16
           ? ['Round of 16', 'Quarter-Finals', 'Semi-Finals', 'Final']
           : ['Quarter-Finals', 'Semi-Finals', 'Final'];
-    const roundDates = def.earlyStart
+    const baseRoundDates = def.earlyStart
       ? [`${y1}-08-12`, `${y1}-12-03`, `${y2}-02-04`, `${y2}-04-07`, `${y2}-05-15`]
       : [`${y1}-11-11`, `${y2}-01-13`, `${y2}-02-24`, `${y2}-04-14`, `${y2}-05-15`];
+    const isEra05Cup = isEra05 && season === 1;
+    let roundDates = baseRoundDates;
+    let finalVenue: string | undefined;
+    let defendingChampionName: string | undefined;
+    let historicalFormatNote: string | undefined;
+    if (isEra05Cup) {
+      if (def.id === 'cup-coppa-italia') {
+        roundDates = ['2005-08-06', '2005-12-07', '2006-01-25', '2006-03-22', '2006-05-11'];
+        defendingChampionName = 'Inter';
+        historicalFormatNote = '2005/06 Coppa Italia • Defending champions: Inter (Start: 6 Aug 2005 • Final: 11 May 2006)';
+      } else if (def.id === 'cup-fa-cup') {
+        roundDates = ['2005-08-20', '2006-01-07', '2006-02-18', '2006-04-22', '2006-05-13'];
+        finalVenue = 'Millennium Stadium, Cardiff';
+        defendingChampionName = 'Arsenal';
+        historicalFormatNote = '2005/06 FA Cup • Defending champions: Arsenal (Start: 20 Aug 2005 • Final: 13 May 2006, Millennium Stadium, Cardiff)';
+      } else if (def.id === 'cup-copa-del-rey') {
+        roundDates = [baseRoundDates[0], baseRoundDates[1], baseRoundDates[2], '2006-03-15', '2006-04-12'];
+        finalVenue = 'Estadio Santiago Bernabéu, Madrid';
+        defendingChampionName = 'Real Betis';
+        historicalFormatNote = '2005/06 Copa del Rey • Defending champions: Real Betis (Final: 12 Apr 2006, Estadio Santiago Bernabéu)';
+      } else if (def.id === 'cup-dfb-pokal') {
+        roundDates = ['2005-08-19', baseRoundDates[1], baseRoundDates[2], '2006-04-11', '2006-04-29'];
+        finalVenue = 'Olympiastadion, Berlin';
+        defendingChampionName = 'FC Bayern München';
+        historicalFormatNote = '2005/06 DFB-Pokal • Defending champions: Bayern Munich (Start: 19 Aug 2005 • Final: 29 Apr 2006, Olympiastadion, Berlin)';
+      } else if (def.id === 'cup-coupe-de-france') {
+        roundDates = [baseRoundDates[0], baseRoundDates[1], baseRoundDates[2], '2006-04-20', '2006-04-29'];
+        finalVenue = 'Stade de France, Saint-Denis';
+        defendingChampionName = 'AJ Auxerre';
+        historicalFormatNote = '2005/06 Coupe de France • Defending champions: AJ Auxerre (Final: 29 Apr 2006, Stade de France, Saint-Denis)';
+      }
+    }
 
     return {
       id: def.id,
@@ -2868,12 +3143,17 @@ export function buildSeasonalCups(
       currentRoundIndex: 0,
       rounds,
       roundDates: roundDates.slice(0, rounds.length),
+      ...(finalVenue ? { finalVenue } : {}),
+      ...(defendingChampionName ? { defendingChampionName } : {}),
+      ...(historicalFormatNote ? { historicalFormatNote } : {}),
       matches: buildRoundZeroMatches(def.id, rounds[0], cupClubIds, rng),
     };
   });
 
+  const euroCups: CupCompetition[] = [uclCup, uelCup];
+  if (ueclCup) euroCups.push(ueclCup);
   return {
-    cups: [uclCup, uelCup, ueclCup, ...domesticCups],
+    cups: [...euroCups, ...extraEra00Cups, ...domesticCups],
     qualification,
   };
 }
@@ -2888,12 +3168,13 @@ export function syncUserCupFixtures(
   userClubId: string,
   refereeIds: string[],
   season: number,
-  seed: number
+  seed: number,
+  baseStartYear = 2026
 ): Fixture[] {
   const rng = createRng(seed + season * 97 + 13);
   const existingIds = new Set(existingFixtures.map((f) => f.id));
   const additions: Fixture[] = [];
-  const y1 = 2025 + season;
+  const y1 = baseStartYear + season - 1;
   const fallbackDates = [`${y1}-09-23`, `${y1}-11-04`, `${y1}-12-16`, `${y1 + 1}-02-10`, `${y1 + 1}-04-07`];
 
   for (const cup of cups) {

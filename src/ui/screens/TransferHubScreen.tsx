@@ -454,10 +454,10 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
       const clauseLabel =
         offer.loanClause && offer.loanClause.type !== 'DRY_LOAN'
           ? offer.loanClause.type === 'OBLIGATION_TO_BUY'
-            ? 'PRESTITO + OBBLIGO'
-            : 'PRESTITO + DIRITTO'
+            ? 'LOAN + OBLIGATION'
+            : 'LOAN + OPTION'
           : offer.type === 'Loan'
-            ? 'PRESTITO'
+            ? 'LOAN'
             : formatMoney(offer.fee);
       items.push({
         key: `inc-${offer.id}`,
@@ -465,7 +465,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
         player,
         fromClubId: player.clubId,
         toClubId: offer.fromClubId,
-        badgeText: `OFFERTA RICEVUTA: ${clauseLabel}`,
+        badgeText: `OFFER RECEIVED: ${clauseLabel}`,
         badgeTone: 'blue',
         subDetail: `Da ${fromClub?.shortName ?? 'Club'} • Round ${offer.negotiationRound ?? 1}`,
         offer,
@@ -477,7 +477,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
       if (!player || seenPlayerIds.has(player.id)) continue;
       seenPlayerIds.add(player.id);
       const valText =
-        so.fee > 0 ? formatMoney(so.fee) : so.type === 'Loan' ? 'OFFERTA PRESTITO' : 'SVINCOLATO €0';
+        so.fee > 0 ? formatMoney(so.fee) : so.type === 'Loan' ? 'LOAN OFFER' : 'FREE AGENT €0';
       items.push({
         key: `sent-${so.id}`,
         kind: 'sent',
@@ -485,10 +485,10 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
         fromClubId: player.clubId,
         badgeText:
           so.status === 'Countered'
-            ? `CONTROPROPOSTA: ${valText}`
-            : `OFFERTA ${so.status.toUpperCase()}: ${valText}`,
+            ? `COUNTEROFFER: ${valText}`
+            : `OFFER ${so.status.toUpperCase()}: ${valText}`,
         badgeTone: so.status === 'Accepted' ? 'emerald' : 'amber',
-        subDetail: so.responseMessage || `Trattativa ${so.type} in corso`,
+        subDetail: so.responseMessage || `${so.type} negotiation in progress`,
         offer: so,
       });
     }
@@ -505,11 +505,11 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
         player: lp,
         fromClubId: lp.onLoanFromClubId ?? userClub.id,
         toClubId: lp.clubId,
-        badgeText: `PRESTITO ATTIVO • MIN: ${minPct}%`,
+        badgeText: `ACTIVE LOAN • MIN: ${minPct}%`,
         badgeTone: 'emerald',
         subDetail: lp.loanClause?.buyoutFee
-          ? `Riscatto: ${formatMoney(lp.loanClause.buyoutFee)}`
-          : 'Prestito secco',
+          ? `Buyout: ${formatMoney(lp.loanClause.buyoutFee)}`
+          : 'Dry loan',
       });
     }
 
@@ -521,9 +521,9 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
         kind: 'favourite',
         player: fav,
         fromClubId: fav.clubId,
-        badgeText: 'OSSERVATO • SHORTLIST',
+        badgeText: 'SHORTLISTED',
         badgeTone: 'teal',
-        subDetail: `Contratto ${fav.contractYearsLeft}a • ${formatAnnualWage(fav.wageWeekly)}`,
+        subDetail: `Contract ${fav.contractYearsLeft}y • ${formatAnnualWage(fav.wageWeekly)}`,
       });
     }
 
@@ -543,7 +543,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
           kind: 'recommended',
           player: rec,
           fromClubId: rec.clubId,
-          badgeText: `SUGGERITO SCOUT • ${rec.primaryPosition}`,
+          badgeText: `SCOUT TARGET • ${rec.primaryPosition}`,
           badgeTone: 'slate',
           subDetail: `POT ${rec.potential} • ${formatAnnualWage(rec.wageWeekly)}`,
         });
@@ -911,18 +911,18 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
             <div className="shrink-0 flex items-center justify-between gap-2 pb-2 border-b border-white/10">
               <div className="min-w-0">
                 <div className="font-mono-num text-[10.5px] font-black uppercase tracking-wider text-[#f5b016]">
-                  01 // Lista Obiettivi &amp; Trattative
+                  01 // Shortlist &amp; Negotiations
                 </div>
                 <div className="text-[11px] text-slate-300 font-semibold">
                   {monitoredTotalCount > 0
-                    ? `${monitoredTotalCount} Operazioni / Obiettivi Monitorati`
+                    ? `${monitoredTotalCount} Active Targets / Deals`
                     : `Target consigliati per ${userClub.shortName}`}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveModal('favourites')}
-                title="Apri Lista Osservati"
+                title="Open Shortlist"
                 className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 hover:bg-amber-500/25 transition"
               >
                 <Bookmark className="h-3.5 w-3.5 fill-white text-white" />
@@ -1043,7 +1043,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                             <button
                               type="button"
                               onClick={() => onToggleShortlist(item.player.id)}
-                              title={isFav ? 'Rimuovi da Shortlist' : 'Salva in Shortlist'}
+                              title={isFav ? 'Remove from Shortlist' : 'Save to Shortlist'}
                               className={`rounded-md p-1 border ${
                                 isFav
                                   ? 'border-amber-400 bg-amber-400/20 text-amber-300'
@@ -1057,7 +1057,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                               onClick={() => openNegotiation(item.player, 'Transfer', null)}
                               className="rounded-md bg-white px-2 py-0.5 text-[10px] font-black uppercase text-slate-950 hover:bg-[#d8ff66]"
                             >
-                              Offerta
+                              Offer
                             </button>
                           </div>
                         )}
@@ -1074,7 +1074,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                 onClick={() => setActiveModal('hub')}
                 className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#f5b016] px-3 py-2 text-[11px] font-black uppercase tracking-wide text-slate-950 hover:bg-amber-300"
               >
-                <span>Apri Hub Trattative ({hubActivityCount})</span>
+                <span>Open Negotiations Hub ({hubActivityCount})</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </AuraButton>
               <button
@@ -1098,7 +1098,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
             <div className="shrink-0 flex items-center justify-between gap-2 pb-1.5 border-b border-white/10">
               <div className="font-mono-num text-[10.5px] font-black uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
                 <Search className="h-3.5 w-3.5" />
-                <span>02 // Rete Scouting</span>
+                <span>02 // Scouting Network</span>
               </div>
               <span className="font-mono-num text-[10.5px] font-bold text-slate-300">
                 {totalPlayersDb.toLocaleString()} DB • {acad?.scouts.filter((s) => s.active).length ?? 0}/3 Scout
@@ -1129,7 +1129,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                         <span className="text-slate-400 font-semibold">({roleLabel})</span>
                       </span>
                       <span className="font-mono-num text-[10px] font-extrabold text-cyan-300 shrink-0">
-                        {progressPct}% • {reportedCount} prospetti
+                        {progressPct}% • {reportedCount} prospects
                       </span>
                     </div>
                     <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
@@ -1146,7 +1146,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
               })}
               {(acad?.scouts.length ?? 0) === 0 && (
                 <div className="text-xs text-slate-400 py-2">
-                  Nessun osservatore attivo. Apri la Rete Scouting per assumere fino a 3 scout.
+                  No active scouts. Open the Scouting Network to hire up to 3 scouts.
                 </div>
               )}
             </div>
@@ -1170,7 +1170,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                 onClick={() => setActiveView('search')}
                 className="w-full inline-flex items-center justify-between rounded-lg border border-white/15 bg-slate-900/90 px-3 py-1.5 text-[11px] font-extrabold uppercase text-white hover:border-cyan-400/60 transition"
               >
-                <span>Cerca nel Database Globale</span>
+                <span>Search Global Database</span>
                 <ArrowRight className="h-3.5 w-3.5 text-white" />
               </button>
             </div>
@@ -1185,7 +1185,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
             <div className="shrink-0 flex items-center justify-between gap-2 pb-1.5 border-b border-white/10">
               <div className="font-mono-num text-[10.5px] font-black uppercase tracking-wider text-white flex items-center gap-1.5 truncate">
                 <Globe className="h-3.5 w-3.5 text-[#f5b016] shrink-0" />
-                <span>03 // Ultimi Colpi</span>
+                <span>03 // Latest Deals</span>
               </div>
               <span className="font-mono-num text-[10px] font-bold text-slate-400 shrink-0">
                 {userLeague?.shortName}
@@ -1208,7 +1208,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                       </div>
                       <span className="shrink-0 font-mono-num text-[10.5px] font-black text-white">
                         {tr.type === 'Loan'
-                          ? 'PRESTITO'
+                          ? 'LOAN'
                           : tr.fee === 0
                             ? '€0'
                             : formatMoney(tr.fee)}
@@ -1240,15 +1240,15 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
 
             <div className="shrink-0 space-y-1.5 pt-1.5 border-t border-white/10">
               <div className="font-mono-num text-[10px] font-semibold text-slate-400 truncate">
-                {userLeague?.shortName}: {leagueTransferStats.leagueDealsCount} Operazioni •{' '}
-                {formatMoney(leagueTransferStats.leagueSpendTotal)} spesi
+                {userLeague?.shortName}: {leagueTransferStats.leagueDealsCount} Deals •{' '}
+                {formatMoney(leagueTransferStats.leagueSpendTotal)} spent
               </div>
               <button
                 type="button"
                 onClick={() => setActiveView('history')}
                 className="w-full inline-flex items-center justify-between rounded-lg border border-white/15 bg-slate-900/90 px-3 py-1.5 text-[11px] font-extrabold uppercase text-white hover:border-[#f5b016]/60 transition"
               >
-                <span>Storico Trasferimenti</span>
+                <span>Transfer History</span>
                 <ArrowRight className="h-3.5 w-3.5 text-[#f5b016]" />
               </button>
             </div>
@@ -1264,7 +1264,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
             <div className="shrink-0 flex items-center justify-between gap-2 pb-1.5 border-b border-white/10">
               <div className="font-mono-num text-[10.5px] font-black uppercase tracking-wider text-emerald-300 flex items-center gap-1.5 truncate">
                 <UserPlus className="h-3.5 w-3.5 shrink-0" />
-                <span>04 // Svincolati</span>
+                <span>04 // Free Agents</span>
               </div>
               <span className="font-mono-num text-[10.5px] font-bold text-slate-300 shrink-0">
                 {freeAgents.length} Disp.
@@ -1310,7 +1310,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                 onClick={() => setActiveModal('freeAgents')}
                 className="w-full inline-flex items-center justify-between rounded-lg border border-white/15 bg-slate-900/90 px-3 py-1.5 text-[11px] font-extrabold uppercase text-white hover:border-emerald-400/60 transition"
               >
-                <span>Vedi Tutti gli Svincolati</span>
+                <span>View All Free Agents</span>
                 <ArrowRight className="h-3.5 w-3.5 text-white" />
               </button>
             </div>
@@ -1346,7 +1346,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
               type="text"
               value={smartQuery}
               onChange={(e) => setSmartQuery(e.target.value)}
-              placeholder='Ricerca intelligente (es. "mediano U23 italiano 75+" o "attaccante svincolato")...'
+              placeholder='Smart search (e.g. "U23 Italian CDM 75+" or "free agent striker")...'
               className="flex-1 min-w-[220px] bg-transparent text-xs text-white placeholder:text-slate-400 outline-none"
             />
             {smartTags.map((tag) => (
@@ -1458,8 +1458,8 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                 }}
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-white"
               >
-                <option value="ALL">Tutti i paesi</option>
-                <option value={FREE_AGENT_CLUB_ID}>Solo Svincolati</option>
+                <option value="ALL">All Countries</option>
+                <option value={FREE_AGENT_CLUB_ID}>Free Agents Only</option>
                 {allCountries.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -1477,7 +1477,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                 }}
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-white"
               >
-                <option value="ALL">Tutti i campionati</option>
+                <option value="ALL">All Leagues</option>
                 {filteredLeagues.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.name}
@@ -1528,7 +1528,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
           <div className="shrink-0 flex items-center justify-between text-[11px] text-slate-400">
             <span>
               Risultati: <strong className="text-white">{scoutResults.length}</strong> /{' '}
-              {totalPlayersDb.toLocaleString()} giocatori
+              {totalPlayersDb.toLocaleString()} players
             </span>
             <span>Ordinati per Baseline OVR</span>
           </div>
@@ -1564,7 +1564,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                               {p.firstName} {p.lastName}
                             </button>
                             <div className="text-[10px] text-slate-400">
-                              {p.clubId === FREE_AGENT_CLUB_ID ? 'Svincolato' : pClub?.name}
+                              {p.clubId === FREE_AGENT_CLUB_ID ? 'Free Agent' : pClub?.name}
                             </div>
                           </div>
                         </div>
@@ -1591,7 +1591,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                           <button
                             type="button"
                             onClick={() => onToggleShortlist(p.id)}
-                            title={isFav ? 'Rimuovi dai Preferiti' : 'Aggiungi ai Preferiti'}
+                            title={isFav ? 'Remove from Shortlist' : 'Add to Shortlist'}
                             className={`rounded-md p-1.5 border ${
                               isFav
                                 ? 'border-amber-400 bg-amber-400/20 text-amber-300'
@@ -1613,7 +1613,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                               onClick={() => openNegotiation(p, 'Loan', null)}
                               className="rounded-md bg-cyan-500/20 border border-cyan-500/40 px-2.5 py-1 text-[11px] font-bold text-cyan-200"
                             >
-                              Prestito
+                              Loan
                             </button>
                           )}
                         </div>
@@ -1635,7 +1635,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
           <div className="shrink-0 pb-panel p-3.5 flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="font-mono-num text-[11px] font-black uppercase text-cyan-300">
-                Rete Osservatori Globale • {acad?.scouts.filter((s) => s.active).length ?? 0}/3 Slot
+                Global Scouting Network • {acad?.scouts.filter((s) => s.active).length ?? 0}/3 Slot
                 Attivi
               </div>
               <div className="text-[11px] text-slate-400 mt-0.5">
@@ -1652,7 +1652,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                   onClick={() => openSearchForPosition(pos)}
                   className="rounded-lg border border-white/40 bg-white/15 px-2.5 py-1 font-mono-num text-[11px] font-extrabold text-white hover:bg-white hover:text-slate-950 transition"
                 >
-                  Cerca {pos} →
+                  Search {pos} →
                 </button>
               ))}
             </div>
@@ -1699,7 +1699,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                               : 'bg-slate-800 text-slate-400 border border-white/10'
                           }`}
                         >
-                          {scout.active ? 'Attivo' : 'In Pausa'}
+                          {scout.active ? 'Active' : 'Paused'}
                         </button>
                         {onFireScout && (
                           <button
@@ -1716,7 +1716,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
 
                     <div className="font-mono-num text-[11px] text-slate-300 flex justify-between">
                       <span>
-                        Exp ★{scout.experience} / Giudizio ★{scout.judgement}
+                        Exp ★{scout.experience} / Judge ★{scout.judgement}
                       </span>
                       <span className="text-white">{formatMoney(monthlyCost)}/mese</span>
                     </div>
@@ -1725,7 +1725,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                       <div className="flex justify-between text-[10px] font-bold text-cyan-300">
                         <span>Avanzamento report</span>
                         <span>
-                          {progressPct}% • {reportedCount} segnalati
+                          {progressPct}% • {reportedCount} reported
                         </span>
                       </div>
                       <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
@@ -1788,7 +1788,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
           {(acad?.scoutMarket?.length ?? 0) > 0 && (acad?.scouts.length ?? 0) < 3 && onHireScout && (
             <div className="pb-panel p-3.5 space-y-2">
               <div className="font-display text-sm font-black uppercase text-white">
-                Osservatori Disponibili sul Mercato
+                Available Scouts on Market
               </div>
               <div className="flex flex-wrap gap-2">
                 {acad!.scoutMarket!.slice(0, 6).map((cand) => {
@@ -1961,12 +1961,12 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
-                  ['all', 'Tutti'],
+                  ['all', 'All'],
                   ['club', userClub.shortName],
                   ['league', userLeague?.shortName ?? 'Campionato'],
                   ['transfer', 'Definitivi'],
                   ['loan', 'Prestiti'],
-                  ['free', 'Svincolati €0'],
+                  ['free', 'Free Agents €0'],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -1995,8 +1995,8 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
           <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1">
             {filteredHistory.length === 0 ? (
               <div className="py-12 text-center text-slate-400">
-                Nessun trasferimento registrato per questo filtro. Avanza i giorni o completa una
-                trattativa per popolare lo storico.
+                No transfers recorded for this filter. Advance days or complete a negotiation to
+                populate history.
               </div>
             ) : (
               filteredHistory.map((tr, i) => {
@@ -2027,7 +2027,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                         <ClubCrest club={fromClub} size="xs" />
                         <span>
                           {tr.fromClubId === FREE_AGENT_CLUB_ID
-                            ? 'Svincolato'
+                            ? 'Free Agent'
                             : fromClub?.shortName ?? tr.fromClubId}
                         </span>
                         <ArrowRight className="h-3 w-3 text-slate-500" />
@@ -2047,9 +2047,9 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                         }`}
                       >
                         {tr.type === 'Loan'
-                          ? 'PRESTITO'
+                          ? 'LOAN'
                           : tr.fee === 0
-                            ? '€0 (SVINCOLATO)'
+                            ? '€0 (FREE AGENT)'
                             : formatMoney(tr.fee)}
                       </span>
                     </div>
@@ -2072,13 +2072,13 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
         onClose={() => setActiveModal(null)}
         size="lg"
         title="Favourites Watchlist"
-        subtitle={`${favouritePlayers.length} giocatori monitorati sul mercato`}
+        subtitle={`${favouritePlayers.length} players tracked on the market`}
       >
         {favouritePlayers.length === 0 ? (
           <div className="py-10 text-center text-xs text-slate-400 space-y-2">
             <p>
-              La tua shortlist è vuota. Usa &quot;Cerca Giocatori&quot; o i target consigliati per
-              aggiungere obiettivi.
+              Your shortlist is empty. Use &quot;Player Search&quot; or recommended targets to add
+              players.
             </p>
             <button
               type="button"
@@ -2088,7 +2088,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
               }}
               className="rounded-xl bg-white px-4 py-2 font-extrabold text-slate-950"
             >
-              Cerca Giocatori
+              Player Search
             </button>
           </div>
         ) : (
@@ -2157,7 +2157,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
         onClose={() => setActiveModal(null)}
         size="xl"
         title="Negotiation Hub"
-        subtitle="Gestisci offerte ricevute, offerte inviate, prestiti e clausole di riscatto"
+        subtitle="Manage incoming offers, outgoing offers, loans, and buyout clauses"
       >
         <div className="space-y-4 text-xs">
           <SlidingTabs
@@ -2191,7 +2191,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
             <div className="space-y-2.5 max-h-[54vh] overflow-y-auto pr-1">
               {state.incomingOffers.length === 0 ? (
                 <p className="text-slate-400 py-8 text-center">
-                  Nessuna offerta in entrata ricevuta al momento.
+                  No incoming offers received at the moment.
                 </p>
               ) : (
                 state.incomingOffers.map((offer) => {
@@ -2222,7 +2222,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                             )}
                           </div>
                           <div className="text-[11px] text-slate-300 mt-0.5">
-                            Da <strong>{fromClub?.name}</strong> • Offerta:{' '}
+                            From <strong>{fromClub?.name}</strong> • Offer:{' '}
                             <strong className="text-white font-mono-num">
                               {formatMoney(offer.fee)}
                             </strong>
@@ -2283,8 +2283,8 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
             <div className="space-y-2.5 max-h-[54vh] overflow-y-auto pr-1">
               {sentOffers.length === 0 ? (
                 <p className="text-slate-400 py-8 text-center">
-                  Nessuna offerta inviata al momento. Usa Cerca Giocatori o Shortlist per inviare
-                  un&apos;offerta.
+                  No outgoing offers sent at the moment. Use Player Search or Shortlist to send an
+                  offer.
                 </p>
               ) : (
                 sentOffers.map((so) => {
@@ -2368,7 +2368,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
               {onLoanOutPlayer && (
                 <div className="rounded-xl border border-white/10 bg-slate-900/75 p-3.5 space-y-3">
                   <div className="font-bold text-white flex items-center justify-between">
-                    <span>Cedi in Prestito (con Diritto / Obbligo di Riscatto)</span>
+                    <span>Loan Out (with Option / Obligation to Buy)</span>
                     {loanOutFeedback && <span className="text-white">{loanOutFeedback}</span>}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -2423,9 +2423,9 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                       onChange={(e) => setLoanOutType(e.target.value as LoanBuyType)}
                       className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
                     >
-                      <option value="DRY_LOAN">Prestito Secco</option>
-                      <option value="OPTION_TO_BUY">Diritto di Riscatto</option>
-                      <option value="OBLIGATION_TO_BUY">Obbligo di Riscatto</option>
+                      <option value="DRY_LOAN">Dry Loan</option>
+                      <option value="OPTION_TO_BUY">Option to Buy</option>
+                      <option value="OBLIGATION_TO_BUY">Obligation to Buy</option>
                     </select>
                     <div className="flex items-center gap-1.5">
                       <input
@@ -2435,7 +2435,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                         step={5}
                         value={loanOutMinPct}
                         onChange={(e) => setLoanOutMinPct(Number(e.target.value))}
-                        title="Minutaggio minimo garantito %"
+                        title="Minimum guaranteed playing time %"
                         className="w-16 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-white font-mono-num"
                       />
                       <button
@@ -2473,7 +2473,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                   {loanOutType !== 'DRY_LOAN' && (
                     <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10 text-[11px]">
                       <label className="inline-flex items-center gap-1.5">
-                        <span className="text-slate-400">Riscatto (€):</span>
+                        <span className="text-slate-400">Buyout (€):</span>
                         <input
                           type="number"
                           step={250_000}
@@ -2582,7 +2582,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
 
               {activeLoans.length === 0 ? (
                 <p className="text-slate-400 text-center py-4">
-                  Nessun prestito attivo in entrata o uscita.
+                  No active incoming or outgoing loans.
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -2610,8 +2610,8 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                             </div>
                             <div className="text-[11px] text-slate-400">
                               {loanedIn
-                                ? `In prestito da ${state.clubs[p.onLoanFromClubId!]?.name}`
-                                : `In prestito a ${state.clubs[p.clubId]?.name}`}
+                                ? `On loan from ${state.clubs[p.onLoanFromClubId!]?.name}`
+                                : `On loan at ${state.clubs[p.clubId]?.name}`}
                               {p.loanMatchesSinceJoined !== undefined &&
                                 ` • ${p.loanMatchesSinceJoined} gare (${Math.round(
                                   ((p.loanMinutesPlayed ?? 0) /
@@ -2694,15 +2694,15 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
         open={activeModal === 'freeAgents'}
         onClose={() => setActiveModal(null)}
         size="lg"
-        title="Svincolati // Free Agents"
-        subtitle="Ingaggia giocatori svincolati tutto l'anno a €0"
+        title="Free Agents"
+        subtitle="Sign unattached free agents year-round for €0 transfer fee"
       >
         <div className="space-y-3 text-xs">
           <input
             type="text"
             value={freeAgentSearch}
             onChange={(e) => setFreeAgentSearch(e.target.value)}
-            placeholder="Filtra svincolati per nome, posizione o nazionalità..."
+            placeholder="Filter free agents by name, position, or nationality..."
             className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-white outline-none focus:border-white"
           />
           <div className="max-h-[54vh] overflow-y-auto space-y-2 pr-1">
@@ -2752,8 +2752,8 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
         size="lg"
         title={
           negotiatingPlayer
-            ? `Trattativa ${negoMode}: ${negotiatingPlayer.firstName} ${negotiatingPlayer.lastName}`
-            : 'Trattativa'
+            ? `${negoMode} Negotiation: ${negotiatingPlayer.firstName} ${negotiatingPlayer.lastName}`
+            : 'Negotiation'
         }
         subtitle={
           negotiatingPlayer
@@ -2798,7 +2798,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                         : 'bg-slate-800 text-slate-300'
                     }`}
                   >
-                    Prestito (Diritto / Obbligo)
+                    Loan (Option / Obligation)
                   </button>
                 )}
               </div>
@@ -2927,7 +2927,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
 
                     <div>
                       <div className="flex justify-between mb-1">
-                        <span className="text-slate-300">Offerta Totale Cartellino</span>
+                        <span className="text-slate-300">Total Transfer Fee Offer</span>
                         <span className="font-mono-num font-bold text-white">
                           {formatMoney(offerFee)}
                         </span>
@@ -3002,7 +3002,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                           checked={loanBack}
                           onChange={(e) => setLoanBack(e.target.checked)}
                         />
-                        <span>Prestito di ritorno fino a fine stagione</span>
+                        <span>Loan back until end of season</span>
                       </label>
                     </div>
                   </div>
@@ -3010,7 +3010,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
               })()
             ) : negotiatingPlayer.clubId === FREE_AGENT_CLUB_ID ? (
               <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-emerald-100">
-                Ingaggia {negotiatingPlayer.firstName} {negotiatingPlayer.lastName} come svincolato
+                Sign {negotiatingPlayer.firstName} {negotiatingPlayer.lastName} as a free agent
                 (€0 cartellino) per{' '}
                 <strong>
                   {targetSquad === 'RESERVE_TEAM' && reserveClub ? reserveClub.name : userClub.name}
@@ -3022,7 +3022,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <div className="flex justify-between mb-1">
-                      <span className="text-slate-300">Minutaggio Minimo</span>
+                      <span className="text-slate-300">Minimum Playing Time</span>
                       <span className="font-mono-num font-bold text-cyan-300">{loanMinMins}%</span>
                     </div>
                     <input
@@ -3056,9 +3056,9 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                   <div className="grid grid-cols-3 gap-2">
                     {(
                       [
-                        ['DRY_LOAN', 'Prestito Secco'],
-                        ['OPTION_TO_BUY', 'Diritto di Riscatto'],
-                        ['OBLIGATION_TO_BUY', 'Obbligo di Riscatto'],
+                        ['DRY_LOAN', 'Dry Loan'],
+                        ['OPTION_TO_BUY', 'Option to Buy'],
+                        ['OBLIGATION_TO_BUY', 'Obligation to Buy'],
                       ] as const
                     ).map(([id, label]) => (
                       <button
@@ -3080,7 +3080,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                     <div className="space-y-2.5 rounded-xl border border-white/10 bg-slate-950/60 p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <label className="inline-flex items-center gap-2">
-                          <span className="text-slate-400">Riscatto (€):</span>
+                          <span className="text-slate-400">Buyout (€):</span>
                           <input
                             type="number"
                             step={100_000}
@@ -3166,7 +3166,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                           onClick={handleAddLoanCondition}
                           className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1.5 font-bold text-white hover:bg-white hover:text-slate-950"
                         >
-                          <Plus className="h-3.5 w-3.5" /> Aggiungi Condizione
+                          <Plus className="h-3.5 w-3.5" /> Add Condition
                         </button>
                       </div>
 
@@ -3217,7 +3217,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                 onClick={handleBidSubmit}
                 className="rounded-xl bg-white px-5 py-2 font-extrabold uppercase text-slate-950 hover:bg-[#d8ff66]"
               >
-                Invia Offerta {negoMode}
+                Send {negoMode} Offer
               </AuraButton>
             </div>
           </div>
@@ -3230,7 +3230,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
       <NativeDialog
         open={Boolean(counterOfferTarget)}
         onClose={closeSellingCounterModal}
-        title="Contro-Negozia Offerta Ricevuta"
+        title="Counter-Negotiate Received Offer"
         subtitle={
           counterOfferTarget
             ? `${state.clubs[counterOfferTarget.fromClubId]?.name} offre per ${
@@ -3244,7 +3244,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
             <div className="rounded-xl border border-white/10 bg-slate-900/75 p-3 flex items-center justify-between">
               <div>
                 <div className="text-slate-400">
-                  Offerta Attuale Acquirente (Round {counterOfferTarget.negotiationRound ?? 1})
+                  Current Buyer Offer (Round {counterOfferTarget.negotiationRound ?? 1})
                 </div>
                 <div className="font-mono-num text-xl font-extrabold text-white">
                   {formatMoney(counterOfferTarget.fee)}
@@ -3260,7 +3260,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="space-y-1">
-                <span className="text-slate-400 block">Richiesta Cartellino (€)</span>
+                <span className="text-slate-400 block">Asking Fee (€)</span>
                 <input
                   type="number"
                   step={50_000}
@@ -3272,7 +3272,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
               </label>
               <label className="space-y-1">
                 <span className="text-slate-400 block">
-                  Clausola Rivendita ({sellCounterPct}%)
+                  Sell-On Clause ({sellCounterPct}%)
                 </span>
                 <input
                   type="range"
@@ -3293,7 +3293,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                   checked={sellCounterLoanBack}
                   onChange={(e) => setSellCounterLoanBack(e.target.checked)}
                 />
-                <span>Includi prestito di ritorno fino a fine stagione</span>
+                <span>Include loan-back until end of season</span>
               </label>
             )}
 
@@ -3330,7 +3330,7 @@ export const TransferHubScreen: React.FC<TransferHubScreenProps> = ({
                 }}
                 className="rounded-xl bg-white px-5 py-2 font-extrabold uppercase text-slate-950 hover:bg-[#d8ff66]"
               >
-                Invia Controproposta
+                Send Counteroffer
               </AuraButton>
             </div>
           </div>

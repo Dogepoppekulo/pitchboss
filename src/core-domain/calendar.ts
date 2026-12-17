@@ -419,21 +419,147 @@ function toIsoDate(dt: Date): string {
  * European football sporting year runs strictly July 1 -> June 30.
  * Season 1 = 2026-07-01 .. 2027-06-30.
  */
-export function getSeasonStartDate(season: number): string {
-  return `${2025 + season}-07-01`;
+export function getSeasonStartDate(season: number, baseStartYear = 2026): string {
+  return `${baseStartYear + season - 1}-07-01`;
 }
 
-export function getSeasonEndDate(season: number): string {
-  return `${2026 + season}-06-30`;
+export function getSeasonEndDate(season: number, baseStartYear = 2026): string {
+  return `${baseStartYear + season}-06-30`;
 }
 
 export function getLeagueCalendarProfile(leagueId: string): LeagueCalendarProfile {
   return LEAGUE_CALENDAR_PROFILES[leagueId] ?? DEFAULT_CALENDAR_PROFILE;
 }
 
+const HISTORICAL_2000_CALENDAR_PROFILES: Record<string, LeagueCalendarProfile> = {
+  'league-ligue-1': {
+    startMmDd: '07-28',
+    endMmDd: '05-19',
+    winterBreakStartMmDd: '12-22',
+    winterBreakEndMmDd: '01-12',
+    label: 'Jul 28, 2000 – May 19, 2001 (Division 1, 18 clubs)',
+  },
+  'league-bundesliga': {
+    startMmDd: '08-11',
+    endMmDd: '05-19',
+    winterBreakStartMmDd: '12-18',
+    winterBreakEndMmDd: '01-26',
+    label: 'Aug 11, 2000 – May 19, 2001 (Bundesliga, 18 clubs)',
+  },
+  'league-premier-league': {
+    startMmDd: '08-19',
+    endMmDd: '05-19',
+    winterBreakStartMmDd: null,
+    winterBreakEndMmDd: null,
+    label: 'Aug 19, 2000 – May 19, 2001 (FA Premier League, 20 clubs)',
+  },
+  'league-serie-b': {
+    startMmDd: '09-03',
+    endMmDd: '06-10',
+    winterBreakStartMmDd: '12-24',
+    winterBreakEndMmDd: '01-13',
+    label: 'Sep 3, 2000 – Jun 10, 2001 (Serie B, 20 clubs)',
+  },
+  'league-serie-c-a': {
+    startMmDd: '09-03',
+    endMmDd: '05-13',
+    winterBreakStartMmDd: '12-24',
+    winterBreakEndMmDd: '01-13',
+    label: 'Sep 3, 2000 – May 13, 2001 (Serie C1, 34 MW)',
+  },
+  'league-serie-c-b': {
+    startMmDd: '09-03',
+    endMmDd: '05-13',
+    winterBreakStartMmDd: '12-24',
+    winterBreakEndMmDd: '01-13',
+    label: 'Sep 3, 2000 – May 13, 2001 (Serie C1, 34 MW)',
+  },
+  'league-la-liga': {
+    startMmDd: '09-09',
+    endMmDd: '06-17',
+    winterBreakStartMmDd: '12-21',
+    winterBreakEndMmDd: '01-06',
+    label: 'Sep 9, 2000 – Jun 17, 2001 (La Liga, 20 clubs)',
+  },
+  'league-serie-a': {
+    startMmDd: '09-30',
+    endMmDd: '06-17',
+    winterBreakStartMmDd: '12-24',
+    winterBreakEndMmDd: '01-06',
+    label: 'Sep 30, 2000 – Jun 17, 2001 (Serie A, 18 clubs / 34 MW)',
+  },
+  'league-ukr-1': {
+    startMmDd: '07-12',
+    endMmDd: '06-19',
+    winterBreakStartMmDd: '11-20',
+    winterBreakEndMmDd: '03-10',
+    label: 'Jul 12, 2000 – Jun 19, 2001 (Vyshcha Liha)',
+  },
+};
+
+const HISTORICAL_2005_CALENDAR_PROFILES: Record<string, LeagueCalendarProfile> = {
+  'league-ligue-1': {
+    startMmDd: '07-29',
+    endMmDd: '05-13',
+    winterBreakStartMmDd: '12-18',
+    winterBreakEndMmDd: '01-03',
+    label: 'Jul 29, 2005 – May 13, 2006 (Ligue 1, Break Dec 18 – Jan 3)',
+  },
+  'league-bundesliga': {
+    startMmDd: '08-05',
+    endMmDd: '05-13',
+    winterBreakStartMmDd: '12-19',
+    winterBreakEndMmDd: '01-27',
+    label: 'Aug 5, 2005 – May 13, 2006 (Bundesliga, Winterpause Dec 19 – Jan 27)',
+  },
+  'league-premier-league': {
+    startMmDd: '08-13',
+    endMmDd: '05-07',
+    winterBreakStartMmDd: null,
+    winterBreakEndMmDd: null,
+    label: 'Aug 13, 2005 – May 7, 2006 (FA Premier League, 20 clubs)',
+  },
+  'league-serie-a': {
+    startMmDd: '08-27',
+    endMmDd: '05-14',
+    winterBreakStartMmDd: '12-22',
+    winterBreakEndMmDd: '01-07',
+    label: 'Aug 27, 2005 – May 14, 2006 (Serie A, Break Dec 22 – Jan 7)',
+  },
+  'league-serie-b': {
+    startMmDd: '08-27',
+    endMmDd: '06-07',
+    winterBreakStartMmDd: '12-22',
+    winterBreakEndMmDd: '01-06',
+    label: 'Aug 27, 2005 – Jun 7, 2006 (Serie B, 22 clubs / 42 MW)',
+  },
+  'league-serie-c-a': {
+    startMmDd: '08-27',
+    endMmDd: '05-07',
+    winterBreakStartMmDd: '12-22',
+    winterBreakEndMmDd: '01-07',
+    label: 'Aug 27, 2005 – May 7, 2006 (Serie C1, 34 MW)',
+  },
+  'league-serie-c-b': {
+    startMmDd: '08-27',
+    endMmDd: '05-07',
+    winterBreakStartMmDd: '12-22',
+    winterBreakEndMmDd: '01-07',
+    label: 'Aug 27, 2005 – May 7, 2006 (Serie C1, 34 MW)',
+  },
+  'league-la-liga': {
+    startMmDd: '08-27',
+    endMmDd: '05-19',
+    winterBreakStartMmDd: '12-22',
+    winterBreakEndMmDd: '01-06',
+    label: 'Aug 27, 2005 – May 19, 2006 (Primera División, Break Dec 22 – Jan 6)',
+  },
+};
+
 export function getLeagueSeasonDates(
   leagueId: string,
-  season: number
+  season: number,
+  baseStartYear = 2026
 ): {
   startDate: string;
   endDate: string;
@@ -441,9 +567,14 @@ export function getLeagueSeasonDates(
   winterBreakEnd: string | null;
   label: string;
 } {
-  const y1 = 2025 + season;
+  const y1 = baseStartYear + season - 1;
   const y2 = y1 + 1;
-  const profile = getLeagueCalendarProfile(leagueId);
+  const profile =
+    baseStartYear === 2000 && season === 1 && HISTORICAL_2000_CALENDAR_PROFILES[leagueId]
+      ? HISTORICAL_2000_CALENDAR_PROFILES[leagueId]
+      : baseStartYear === 2005 && season === 1 && HISTORICAL_2005_CALENDAR_PROFILES[leagueId]
+        ? HISTORICAL_2005_CALENDAR_PROFILES[leagueId]
+        : getLeagueCalendarProfile(leagueId);
   return {
     startDate: `${y1}-${profile.startMmDd}`,
     endDate: `${y2}-${profile.endMmDd}`,
@@ -508,10 +639,16 @@ function isInsideWinterBreak(
   return isoDate >= winterBreakStart && isoDate <= winterBreakEnd;
 }
 
-function generateLeagueMatchdayDates(leagueId: string, season: number, maxMw: number): string[] {
+function generateLeagueMatchdayDates(
+  leagueId: string,
+  season: number,
+  maxMw: number,
+  baseStartYear = 2026
+): string[] {
   const { startDate, endDate, winterBreakStart, winterBreakEnd } = getLeagueSeasonDates(
     leagueId,
-    season
+    season,
+    baseStartYear
   );
   if (maxMw <= 1) return [startDate];
 
@@ -632,7 +769,11 @@ function generateLeagueMatchdayDates(leagueId: string, season: number, maxMw: nu
  * Assigns authentic official calendar dates (`scheduledDate`) across all leagues,
  * honoring per-league start/end dates and winter break periods.
  */
-export function assignFixtureDates(fixtures: Fixture[], season: number): Fixture[] {
+export function assignFixtureDates(
+  fixtures: Fixture[],
+  season: number,
+  baseStartYear = 2026
+): Fixture[] {
   const maxMwByComp = new Map<string, number>();
   for (const f of fixtures) {
     if (f.competitionType !== 'League') continue;
@@ -642,13 +783,13 @@ export function assignFixtureDates(fixtures: Fixture[], season: number): Fixture
 
   const dateByCompMw = new Map<string, string>();
   for (const [compId, maxMw] of maxMwByComp.entries()) {
-    const dates = generateLeagueMatchdayDates(compId, season, maxMw);
+    const dates = generateLeagueMatchdayDates(compId, season, maxMw, baseStartYear);
     dates.forEach((dt, idx) => {
       dateByCompMw.set(`${compId}::${idx + 1}`, dt);
     });
   }
 
-  const defaultStart = getLeagueSeasonDates('league-serie-a', season).startDate;
+  const defaultStart = getLeagueSeasonDates('league-serie-a', season, baseStartYear).startDate;
   return fixtures.map((f) => {
     if (f.competitionType !== 'League') return f;
     return {

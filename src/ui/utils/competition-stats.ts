@@ -186,28 +186,28 @@ export function getNextMatchdayContext(
   };
 }
 
-const ITALIAN_WEEKDAYS = [
-  'Domenica',
-  'Lunedì',
-  'Martedì',
-  'Mercoledì',
-  'Giovedì',
-  'Venerdì',
-  'Sabato',
+const ENGLISH_WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
 ];
-const ITALIAN_MONTHS = [
-  'Gennaio',
-  'Febbraio',
-  'Marzo',
-  'Aprile',
-  'Maggio',
-  'Giugno',
-  'Luglio',
-  'Agosto',
-  'Settembre',
-  'Ottobre',
-  'Novembre',
-  'Dicembre',
+const ENGLISH_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 export function formatItalianMatchDateTime(isoDate: string, fixtureId: string): string {
@@ -215,8 +215,8 @@ export function formatItalianMatchDateTime(isoDate: string, fixtureId: string): 
   if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return isoDate;
   const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
   const dow = dt.getUTCDay();
-  const weekday = ITALIAN_WEEKDAYS[dow] ?? 'Domenica';
-  const month = ITALIAN_MONTHS[dt.getUTCMonth()] ?? '';
+  const weekday = ENGLISH_WEEKDAYS[dow] ?? 'Sunday';
+  const month = ENGLISH_MONTHS[dt.getUTCMonth()] ?? '';
   let h = 0;
   for (let i = 0; i < fixtureId.length; i++) {
     h = (h * 31 + fixtureId.charCodeAt(i)) | 0;
@@ -233,6 +233,8 @@ export function formatItalianMatchDateTime(isoDate: string, fixtureId: string): 
         : '20:45';
   return `${weekday} ${dt.getUTCDate()} ${month} • ${time}`;
 }
+
+export const formatMatchDateTime = formatItalianMatchDateTime;
 
 export interface LeagueStatLeaders {
   topScorer: Player | null;
@@ -296,19 +298,21 @@ export function formatBoardObjectiveItalian(
 ): string {
   switch (objective) {
     case 'Win Title':
-      return 'Vincere il Titolo';
+      return 'Win the Title';
     case 'Continental Qualification':
       return leagueTier === 1 && (clubPrestige ?? 0) >= 80
-        ? 'Qualificazione Champions League'
-        : 'Qualificazione Europea';
+        ? 'Champions League Qualification'
+        : 'European Qualification';
     case 'Top Half':
-      return 'Metà Classifica';
+      return 'Top-Half Finish';
     case 'Avoid Relegation':
-      return 'Salvezza';
+      return 'Avoid Relegation';
     case 'Promotion Push':
-      return 'Corsa Promozione';
+      return 'Promotion Push';
   }
 }
+
+export const formatBoardObjective = formatBoardObjectiveItalian;
 
 export interface TeamFocusBannerTheme {
   background: string;

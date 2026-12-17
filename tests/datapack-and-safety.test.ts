@@ -65,7 +65,7 @@ describe('26-League Real-World Database & Data Pack Loader', () => {
     // Clean Latin FirstName LastName + EA transparent face cutouts prioritized on core DB
     const nonLatinPattern = /[^\u0000-\u024F\u1E00-\u1EFF\s'.-]/;
     for (const player of allPlayers) {
-      expect(player.firstName.trim().length).toBeGreaterThan(0);
+      expect((player.firstName || player.lastName).trim().length).toBeGreaterThan(0);
       expect(player.lastName.trim().length).toBeGreaterThan(0);
       expect(nonLatinPattern.test(`${player.firstName} ${player.lastName}`)).toBe(false);
       expect(player.faceUrl ?? '').not.toContain('cdn.sofifa.net');

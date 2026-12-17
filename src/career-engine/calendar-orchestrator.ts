@@ -25,6 +25,7 @@ import {
   createInitialCalendarClock,
 } from '../core-domain/calendar-sim';
 import { syncUserCupFixtures } from '../core-domain/european-cups';
+import { getSeasonStartYear } from '../core-domain/season-database';
 import {
   evaluateSolvencyWindow,
   evaluateClfsrCompliance,
@@ -224,7 +225,8 @@ export function advanceCareerCalendar(
             nextCareer.userClubId,
             Object.keys(nextCareer.referees),
             nextCareer.season,
-            nextCareer.seed
+            nextCareer.seed,
+            getSeasonStartYear(nextCareer.databaseSeason)
           ),
         };
         if (cupStep.inbox.length > 0) {
@@ -309,7 +311,7 @@ export function advanceCareerCalendar(
                   id: `cpu-deal-${clock.currentDate}-${deal.playerId}-${clock.stepCounter}`,
                   date: clock.currentDate,
                   matchweek: nextCareer.matchweek,
-                  playerName: `${player.firstName[0]}. ${player.lastName}`,
+                  playerName: player.firstName ? `${player.firstName[0]}. ${player.lastName}` : player.lastName,
                   playerId: player.id,
                   fromClubName: fromClub.shortName,
                   toClubName: toClub.shortName,

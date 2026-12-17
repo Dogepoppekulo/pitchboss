@@ -14,6 +14,9 @@ import type {
   UefaCoefficientsState,
 } from './uefa-ruleset';
 
+import type { SeasonDatabaseId } from './season-database';
+export { DEFAULT_SEASON_DATABASE_ID, type SeasonDatabaseId } from './season-database';
+
 export type Position =
   | 'GK'
   | 'CB'
@@ -383,6 +386,12 @@ export interface Player {
   joinedDate?: string;
   isHomegrown?: boolean;
   loyaltyToClub?: number;
+  /** True when created strictly as a minimum-roster invariant filler (>=16 players / >=2 GKs), never a certified historical/real roster member. */
+  isMinimumFallback?: boolean;
+  /** Historical season identifier (e.g. '00') when this player is a certified real-world historical profile. */
+  historicalCertifiedSeason?: string;
+  /** ISO date of birth (YYYY-MM-DD) used for exact historical age calculation. */
+  dob?: string;
 
   seasonStats: PlayerSeasonStats;
 }
@@ -714,6 +723,7 @@ export interface LeagueStandingRow {
   goalsFor: number;
   goalsAgainst: number;
   points: number;
+  pointsDeduction?: number;
   form: ('W' | 'D' | 'L')[];
 }
 
@@ -735,6 +745,8 @@ export interface League {
   uefaBlock?: 'CORE' | 'BLOCK_1_A' | 'BLOCK_2_B' | 'BLOCK_3_C';
   formatSummary?: string;
   postSeasonPhase?: 'REGULAR' | 'SPLIT_ACTIVE' | 'COMPLETED';
+  dataStatus?: 'VERIFIED' | 'PARTIAL_VERIFIED' | 'PENDING_VERIFICATION';
+  historicalNote?: string;
   standings: LeagueStandingRow[];
 }
 
@@ -798,6 +810,8 @@ export interface CupCompetition {
   disciplineByPlayer?: Record<string, PlayerDisciplinaryState>;
   titleHolderClubId?: string;
   finalVenue?: string;
+  historicalFormatNote?: string;
+  defendingChampionName?: string;
 }
 
 export type WeatherCondition = 'Clear' | 'Rain' | 'Heavy Rain' | 'Snow';
@@ -1058,6 +1072,7 @@ export interface CareerState {
   version: number;
   seed: number;
   season: number;
+  databaseSeason?: SeasonDatabaseId;
   matchweek: number;
   totalMatchweeks: number;
   currentDate: string;

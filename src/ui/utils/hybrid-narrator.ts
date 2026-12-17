@@ -57,10 +57,10 @@ export async function enhanceInboxMessageWithLlm(
   const timeout = window.setTimeout(() => controller.abort(), 5500);
   try {
     const prompt = [
-      `Sei l'addetto stampa di un videogioco manageriale di calcio (${clubName}, mister ${managerName}).`,
-      `Riscrivi in italiano giornalistico conciso (massimo 2 frasi, senza inventare punteggi o fatti esterni) questa notizia:`,
-      `Titolo: ${message.title}`,
-      `Testo: ${message.body}`,
+      `You are the press officer of a football career management game (${clubName}, manager ${managerName}).`,
+      `Rewrite this news item in concise sports journalism English (max 2 sentences, without inventing scores or external facts):`,
+      `Title: ${message.title}`,
+      `Body: ${message.body}`,
     ].join('\n');
 
     const res = await fetch(cfg.endpoint, {

@@ -1131,7 +1131,10 @@ export function createInitial2027FfpAndAgreements(
       isExemptUnder30mStaff: wages + headCoachWage < 30_000_000,
       netLoanBalance12mEur: 0,
       headCoachAnnualWageEur: headCoachWage,
-      previousUefaListAPlayerIds: squad.slice(0, 23).map((p) => p.id),
+      previousUefaListAPlayerIds: buildDefaultUefaListA(
+        squad,
+        leagues.find((l) => l.id === club.leagueId)
+      ),
       priorScrBreaches3y: club.id === 'real-club-2' || club.id === 'real-club-219' ? 1 : 0,
     };
 
@@ -1483,12 +1486,23 @@ export function buildDefaultUefaListA(
   for (const at of nonListB.filter((p) => isPlayerAssocTrained(p, league?.country))) {
     if (picked.length < 25) add(at);
   }
+
+  const pickedPlayers = picked
+    .map((id) => clubPlayers.find((p) => p.id === id))
+    .filter((p): p is Player => Boolean(p));
+  const ctCount = Math.min(4, pickedPlayers.filter((p) => isPlayerClubTrained(p)).length);
+  const atCount = Math.min(
+    4,
+    pickedPlayers.filter((p) => !isPlayerClubTrained(p) && isPlayerAssocTrained(p, league?.country)).length
+  );
+  const dynamicCap = Math.min(25, 17 + ctCount + atCount);
+
   for (const p of nonListB) {
-    if (picked.length < 25) add(p);
+    if (picked.length < dynamicCap) add(p);
   }
   // If still room and needed for Club-Trained slots, include top U21 homegrown
   for (const p of listBOutfield) {
-    if (picked.length < 21) add(p);
+    if (picked.length < Math.min(21, dynamicCap)) add(p);
   }
-  return picked.slice(0, 25);
+  return picked.slice(0, dynamicCap);
 }

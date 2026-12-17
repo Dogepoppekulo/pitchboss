@@ -24,7 +24,7 @@ export class ScreenErrorBoundary extends React.Component<
   static getDerivedStateFromError(error: Error): ScreenErrorBoundaryState {
     return {
       hasError: true,
-      errorMessage: error.message || 'Errore imprevisto nel rendering della schermata.',
+      errorMessage: error.message || 'Unexpected screen rendering error.',
     };
   }
 
@@ -42,7 +42,7 @@ export class ScreenErrorBoundary extends React.Component<
             <AlertTriangle className="h-6 w-6" />
           </div>
           <h2 className="font-display text-2xl font-black uppercase text-white">
-            Errore Schermata
+            Screen Error
           </h2>
           <p className="max-w-md text-xs text-slate-300">{this.state.errorMessage}</p>
           <div className="flex items-center gap-2 mt-1">
@@ -52,7 +52,7 @@ export class ScreenErrorBoundary extends React.Component<
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:border-white"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Riprova
+              Retry
             </button>
             <button
               type="button"
@@ -60,9 +60,9 @@ export class ScreenErrorBoundary extends React.Component<
                 this.setState({ hasError: false, errorMessage: '' });
                 this.props.onRecoverDashboard();
               }}
-              className="rounded-xl bg-white px-4 py-2 text-xs font-extrabold uppercase text-slate-950 hover:bg-[#d8ff66]"
+              className="rounded-xl bg-white px-4 py-2 text-xs font-extrabold uppercase text-slate-950 hover:bg-slate-200"
             >
-              Torna alla Hub
+              Return to Hub
             </button>
           </div>
         </div>

@@ -3,6 +3,7 @@ import { AlertCircle, Award, ChevronLeft, ChevronRight, ListOrdered, Star, Troph
 import { sortStandings } from '../../career-engine/career-service';
 import { formatShortCalendarDate } from '../../core-domain/calendar';
 import { getStandingsQualificationZone, UEFA_COUNTRY_QUOTAS } from '../../core-domain/european-cups';
+import { formatCareerSeasonLabel, SeasonDatabaseId } from '../../core-domain/season-database';
 import { CareerState, League, Player } from '../../core-domain/types';
 import { ClubCrest } from '../components/ClubCrest';
 import { CompetitionCenter } from '../components/CompetitionCenter';
@@ -27,13 +28,15 @@ function getStandingsSectionLabel(
   league: League,
   rank: number,
   totalTeams: number,
-  epsCountries?: string[]
+  epsCountries?: string[],
+  databaseSeason?: SeasonDatabaseId
 ): string | null {
-  const zone = getStandingsQualificationZone(league, rank, totalTeams, epsCountries);
+  const zone = getStandingsQualificationZone(league, rank, totalTeams, epsCountries, databaseSeason);
   if (league.tier === 1) {
     if (rank === 1) return 'Champion';
     if (zone === 'UCL' || zone === 'UCL_Q') return 'UEFA Champions League';
-    if (zone === 'UEL') return 'UEFA Europa League';
+    if (zone === 'UEL')
+      return databaseSeason === '00' || databaseSeason === '05' ? 'UEFA Cup' : 'UEFA Europa League';
     if (zone === 'UECL_Q') return 'UEFA Conference League';
     if (zone === 'RELEG') return 'Relegation';
     return null;
@@ -153,10 +156,12 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
       ? userLeague.country
       : domesticCupCountries[0] ?? 'Italy'
   );
+  const [selectedDomesticCupId, setSelectedDomesticCupId] = useState<string | null>(null);
   const [selectedDomesticRoundIdx, setSelectedDomesticRoundIdx] = useState<number | null>(null);
   const cupFlagRailRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    setSelectedDomesticCupId(null);
     setSelectedDomesticRoundIdx(null);
   }, [selectedDomesticCountry]);
 
@@ -183,17 +188,21 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
 
   const leaderRows = useMemo(() => {
     const sorted = [...leaguePlayers].sort((a, b) => {
+      const aCert = a.isMinimumFallback ? 1 : 0;
+      const bCert = b.isMinimumFallback ? 1 : 0;
       switch (leaderCategory) {
         case 'goals':
           return (
             b.seasonStats.goals - a.seasonStats.goals ||
             b.seasonStats.assists - a.seasonStats.assists ||
+            aCert - bCert ||
             b.baselineOvr - a.baselineOvr
           );
         case 'assists':
           return (
             b.seasonStats.assists - a.seasonStats.assists ||
             b.seasonStats.goals - a.seasonStats.goals ||
+            aCert - bCert ||
             b.baselineOvr - a.baselineOvr
           );
         case 'cleanSheets': {
@@ -203,6 +212,7 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
             b.seasonStats.cleanSheets - a.seasonStats.cleanSheets ||
             bGk - aGk ||
             b.seasonStats.appearances - a.seasonStats.appearances ||
+            aCert - bCert ||
             b.baselineOvr - a.baselineOvr
           );
         }
@@ -210,18 +220,21 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
           return (
             b.seasonStats.yellowCards - a.seasonStats.yellowCards ||
             b.seasonStats.appearances - a.seasonStats.appearances ||
+            aCert - bCert ||
             b.baselineOvr - a.baselineOvr
           );
         case 'redCards':
           return (
             b.seasonStats.redCards - a.seasonStats.redCards ||
             b.seasonStats.yellowCards - a.seasonStats.yellowCards ||
+            aCert - bCert ||
             b.baselineOvr - a.baselineOvr
           );
         case 'avgRating':
           return (
             b.seasonStats.avgRating - a.seasonStats.avgRating ||
             b.seasonStats.appearances - a.seasonStats.appearances ||
+            aCert - bCert ||
             b.baselineOvr - a.baselineOvr
           );
       }
@@ -229,10 +242,15 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
     return sorted.slice(0, 20);
   }, [leaguePlayers, leaderCategory]);
 
+  const seasonDisplayLabel = formatCareerSeasonLabel(state.databaseSeason, state.season);
   const leagueInfoTooltip = [
     league.formatSummary,
     league.calendarType === 'SOLAR' ? 'Solar Calendar' : 'Autumn–Spring Calendar',
     league.simulationTier === 'CPU_BACKGROUND' ? 'CPU Automated League' : 'Playable League',
+    league.dataStatus
+      ? `Data: ${league.dataStatus === 'VERIFIED' ? 'Verified' : league.dataStatus === 'PARTIAL_VERIFIED' ? 'Partial' : 'Pending Verification'}`
+      : undefined,
+    league.historicalNote,
   ]
     .filter(Boolean)
     .join(' • ');
@@ -338,7 +356,7 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  Europee
+                  European
                 </button>
                 <button
                   type="button"
@@ -349,7 +367,7 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  Nazionali
+                  Domestic
                 </button>
               </div>
 
@@ -546,7 +564,7 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
                 </span>
               </div>
               <span className="font-mono-num text-xs font-medium text-slate-300 shrink-0">
-                202{5 + state.season}/{String((26 + state.season) % 100).padStart(2, '0')}
+                {seasonDisplayLabel}
               </span>
             </div>
 
@@ -580,13 +598,15 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
                         league,
                         rank,
                         sortedStandings.length,
-                        state.uefaCoefficients?.epsCountries
+                        state.uefaCoefficients?.epsCountries,
+                        state.databaseSeason
                       );
                       const sectionLabel = getStandingsSectionLabel(
                         league,
                         rank,
                         sortedStandings.length,
-                        state.uefaCoefficients?.epsCountries
+                        state.uefaCoefficients?.epsCountries,
+                        state.databaseSeason
                       );
                       const showSectionBand = sectionLabel !== null && sectionLabel !== prevSection;
                       prevSection = sectionLabel;
@@ -669,7 +689,19 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
                               {gd}
                             </td>
                             <td className="py-1.5 px-1.5 text-right font-mono-num font-extrabold text-white">
-                              {row.points}
+                              <span className="inline-flex items-center justify-end gap-1">
+                                {row.pointsDeduction && row.pointsDeduction < 0 ? (
+                                  <span
+                                    title={`Pre-season points deduction: ${row.pointsDeduction} pts`}
+                                    aria-label={`Pre-season points deduction: ${row.pointsDeduction} pts`}
+                                    className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-slate-300"
+                                  >
+                                    <AlertCircle className="h-3 w-3 text-white/80" />
+                                    <span>({row.pointsDeduction})</span>
+                                  </span>
+                                ) : null}
+                                <span>{row.points}</span>
+                              </span>
                             </td>
                             <td className="py-1.5 px-2 text-center">
                               {nextOppClub ? (
@@ -736,7 +768,7 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
                 </span>
               </div>
               <span className="font-mono-num text-xs font-medium text-slate-300 shrink-0">
-                202{5 + state.season}/{String((26 + state.season) % 100).padStart(2, '0')}
+                {seasonDisplayLabel}
               </span>
             </div>
 
@@ -829,12 +861,17 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
               />
             )
           ) : (() => {
+            const countryDomesticCups = domesticCups.filter(
+              (c) => c.country === selectedDomesticCountry
+            );
             const activeDomesticCup =
-              domesticCups.find((c) => c.country === selectedDomesticCountry) ?? domesticCups[0];
+              countryDomesticCups.find((c) => c.id === selectedDomesticCupId) ??
+              countryDomesticCups[0] ??
+              domesticCups[0];
             if (!activeDomesticCup) {
               return (
                 <div className="flex-1 min-h-0 pb-panel p-6 flex items-center justify-center text-xs text-slate-400">
-                  Nessuna coppa nazionale disponibile.
+                  No domestic cup available.
                 </div>
               );
             }
@@ -847,7 +884,9 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
             const roundMatches = activeDomesticCup.matches.filter(
               (m) => m.roundIndex === displayRoundIdx
             );
-            const domesticInfoTooltip = `Single-Elimination Knockout • ${activeDomesticCup.participatingClubIds.length} clubs • ${activeDomesticCup.country ?? ''}`;
+            const domesticInfoTooltip =
+              activeDomesticCup.historicalFormatNote ??
+              `Single-Elimination Knockout • ${activeDomesticCup.participatingClubIds.length} clubs • ${activeDomesticCup.country ?? ''}`;
             return (
               <div className="flex-1 min-h-0 pb-panel p-3.5 flex flex-col overflow-hidden">
                 <div className="shrink-0 fc-league-header rounded-xl px-4 py-2.5 flex items-center justify-between gap-2 mb-2.5 border border-white/10">
@@ -859,6 +898,27 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
                     <h2 className="font-display text-base sm:text-lg font-extrabold uppercase text-white truncate">
                       {activeDomesticCup.name}
                     </h2>
+                    {countryDomesticCups.length > 1 && (
+                      <div className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-slate-950/75 p-0.5 ml-1">
+                        {countryDomesticCups.map((dc) => (
+                          <button
+                            key={dc.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedDomesticCupId(dc.id);
+                              setSelectedDomesticRoundIdx(null);
+                            }}
+                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold transition ${
+                              dc.id === activeDomesticCup.id
+                                ? 'bg-white text-slate-950'
+                                : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            {dc.shortName}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <span className="relative group inline-flex items-center shrink-0">
                       <button
                         type="button"
@@ -880,7 +940,7 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
                         : `${activeDomesticCup.rounds[displayRoundIdx]}${roundDate ? ` • ${formatShortCalendarDate(roundDate)}` : ''}`}
                     </span>
                     <span className="text-slate-400">
-                      202{5 + state.season}/{String((26 + state.season) % 100).padStart(2, '0')}
+                      {seasonDisplayLabel}
                     </span>
                   </div>
                 </div>
@@ -912,7 +972,7 @@ export const CompetitionsScreen: React.FC<CompetitionsScreenProps> = ({
                 <div className="flex-1 min-h-0 overflow-y-auto pr-1">
                   {roundMatches.length === 0 ? (
                     <div className="py-8 text-center text-xs text-slate-400">
-                      Sorteggio del turno non ancora effettuato.
+                      Round draw pending.
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">

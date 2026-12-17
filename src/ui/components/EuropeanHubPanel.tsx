@@ -274,7 +274,13 @@ export const EuropeanHubPanel: React.FC<EuropeanHubPanelProps> = ({
     );
   };
 
-  const infoTooltip = `${meta.matchDaysLabel} • No Post-League Drop-Down • Final: ${activeCup.finalVenue ?? 'UEFA Stadium'}`;
+  const infoTooltip = [
+    activeCup.historicalFormatNote ?? `${meta.matchDaysLabel} • No Post-League Drop-Down`,
+    activeCup.defendingChampionName ? `Defending Champion: ${activeCup.defendingChampionName}` : undefined,
+    `Final: ${activeCup.finalVenue ?? 'UEFA Stadium'}`,
+  ]
+    .filter(Boolean)
+    .join(' • ');
 
   return (
     <div
@@ -376,13 +382,16 @@ export const EuropeanHubPanel: React.FC<EuropeanHubPanelProps> = ({
       >
         {(
           [
-            { id: 'table', label: `League Phase (${tableRows.length || 36})` },
+            {
+              id: 'table',
+              label: activeCup.format === 'KNOCKOUT' ? 'Match & Format' : `League Phase (${tableRows.length || 36})`,
+            },
             {
               id: 'qualifying',
               label:
                 qualifyingTies.length > 0
-                  ? `Qualificazioni Q1–PO (${qualifyingTies.length})`
-                  : 'Qualificazioni Q1–PO',
+                  ? `Qualifying Q1–PO (${qualifyingTies.length})`
+                  : 'Qualifying Q1–PO',
             },
             { id: 'fixtures', label: 'Fixtures & Schedule' },
             { id: 'bracket', label: 'Knockout Bracket' },
@@ -409,10 +418,41 @@ export const EuropeanHubPanel: React.FC<EuropeanHubPanelProps> = ({
         })}
       </div>
 
-      {/* TAB 1: 36-Club League Phase Table (STANDINGS style) */}
+      {/* TAB 1: 36-Club League Phase Table or Single-Match Knockout */}
       {subTab === 'table' && (
         <div className="flex-1 min-h-0 flex flex-col">
-          {isSwiss36 && tableRows.length > 0 ? (
+          {!isSwiss36 ? (
+            <div className="flex-1 min-h-0 rounded-xl bg-slate-950/45 p-4 flex flex-col gap-3 overflow-y-auto">
+              <div className="text-xs text-slate-300">
+                {activeCup.historicalFormatNote ?? 'Knockout competition'}
+                {activeCup.defendingChampionName ? ` • Defending Champion: ${activeCup.defendingChampionName}` : ''}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {activeCup.matches.map((m) => {
+                  const home = state.clubs[m.homeClubId];
+                  const away = state.clubs[m.awayClubId];
+                  return (
+                    <div
+                      key={m.id}
+                      className="rounded-xl border border-white/10 bg-slate-950/75 px-4 py-3 flex items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <ClubCrest club={home} size="sm" />
+                        <span className="font-bold text-white truncate">{home?.name ?? m.homeClubId}</span>
+                      </div>
+                      <div className="text-center font-mono-num font-extrabold text-white shrink-0 px-2">
+                        {m.played ? `${m.homeGoals} - ${m.awayGoals}` : m.dateISO ? formatShortCalendarDate(m.dateISO) : 'vs'}
+                      </div>
+                      <div className="flex items-center justify-end gap-2 min-w-0 flex-1">
+                        <span className="font-bold text-white truncate">{away?.name ?? m.awayClubId}</span>
+                        <ClubCrest club={away} size="sm" />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : isSwiss36 && tableRows.length > 0 ? (
             <div
               tabIndex={0}
               role="region"
@@ -542,7 +582,7 @@ export const EuropeanHubPanel: React.FC<EuropeanHubPanelProps> = ({
                           : 'bg-slate-950/30 text-slate-500 cursor-not-allowed'
                     }`}
                   >
-                    {r === 'ALL' ? `Tutti (${count})` : `${r} (${count})`}
+                    {r === 'ALL' ? `All (${count})` : `${r} (${count})`}
                   </button>
                 );
               })}
@@ -553,12 +593,12 @@ export const EuropeanHubPanel: React.FC<EuropeanHubPanelProps> = ({
                 {(['ALL', ...qualifyingPaths] as const).map((p) => {
                   const label =
                     p === 'ALL'
-                      ? 'Tutti i percorsi'
+                      ? 'All Paths'
                       : p === 'CHAMPIONS'
-                        ? 'Campioni'
+                        ? 'Champions'
                         : p === 'LEAGUE'
-                          ? 'Piazzate'
-                          : 'Principale';
+                          ? 'League'
+                          : 'Main';
                   const active = qualPathFilter === p;
                   return (
                     <button
@@ -581,7 +621,7 @@ export const EuropeanHubPanel: React.FC<EuropeanHubPanelProps> = ({
 
           {filteredQualifyingTies.length === 0 ? (
             <div className="py-6 text-center text-xs text-slate-300 rounded-xl bg-slate-950/45">
-              Nessun turno preliminare estivo disponibile per questa competizione.
+              No summer qualifying rounds available for this competition.
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2 flex-1 min-h-0 overflow-y-auto pr-1 text-xs">
@@ -594,10 +634,10 @@ export const EuropeanHubPanel: React.FC<EuropeanHubPanelProps> = ({
                 const aggAway = tie.leg1AwayGoals + tie.leg2HomeGoals;
                 const pathLabel =
                   tie.path === 'CHAMPIONS'
-                    ? 'Campioni'
+                    ? 'Champions'
                     : tie.path === 'LEAGUE'
-                      ? 'Piazzate'
-                      : 'Principale';
+                      ? 'League'
+                      : 'Main';
                 const dropTarget =
                   tie.loserDropTo ??
                   (compId === 'UCL'
@@ -622,7 +662,7 @@ export const EuropeanHubPanel: React.FC<EuropeanHubPanelProps> = ({
                         {tie.droppedFrom && (
                           <span className="inline-flex items-center gap-0.5 rounded bg-sky-500/20 border border-sky-400/35 px-1.5 py-0.5 font-bold text-sky-200">
                             <ArrowUpRight className="h-2.5 w-2.5" />
-                            da {tie.droppedFrom}
+                            from {tie.droppedFrom}
                           </span>
                         )}
                       </div>
@@ -641,7 +681,7 @@ export const EuropeanHubPanel: React.FC<EuropeanHubPanelProps> = ({
                           </span>
                         ) : (
                           <span className="rounded bg-rose-500/15 px-1.5 py-0.5 font-semibold text-rose-300">
-                            Eliminata
+                            Eliminated
                           </span>
                         )}
                       </div>
@@ -672,7 +712,7 @@ export const EuropeanHubPanel: React.FC<EuropeanHubPanelProps> = ({
                           )}
                         </div>
                         <div className="font-mono-num tabular-nums text-[10px] text-slate-400">
-                          A: {tie.leg1HomeGoals}-{tie.leg1AwayGoals} • R: {tie.leg2HomeGoals}-{tie.leg2AwayGoals}
+                          L1: {tie.leg1HomeGoals}-{tie.leg1AwayGoals} • L2: {tie.leg2HomeGoals}-{tie.leg2AwayGoals}
                         </div>
                       </div>
 

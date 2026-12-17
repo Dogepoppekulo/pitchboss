@@ -156,7 +156,9 @@ export const FfpCompliancePanel: React.FC<FfpCompliancePanelProps> = ({
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-display text-base font-bold uppercase text-white flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-teal-300" />
-              SCR Edition 2026 &amp; Solvency
+              {state.databaseSeason === '00' || state.databaseSeason === '05'
+                ? 'Pre-FFP Financial Monitor'
+                : 'SCR Edition 2026 & Solvency'}
             </h3>
             <span
               className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
@@ -355,7 +357,9 @@ export const FfpCompliancePanel: React.FC<FfpCompliancePanelProps> = ({
         <div className="lg:col-span-6 pb-panel p-4 space-y-2.5 text-xs">
           <h3 className="font-display text-base font-bold uppercase text-white flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-300" />
-            2027 CFCB Watchlist ({cfcbClubs.length} Clubs)
+            {state.databaseSeason === '00' || state.databaseSeason === '05'
+              ? `Historical Club Finance Watchlist (${cfcbClubs.length} Clubs)`
+              : `2027 CFCB Watchlist (${cfcbClubs.length} Clubs)`}
           </h3>
           <div
             tabIndex={0}

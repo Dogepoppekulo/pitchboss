@@ -19,20 +19,34 @@ import {
   createInitialPlayerTrainingFocus,
   createInitialPlayerWorkload,
 } from '../core-domain/training-workload';
+import {
+  DEFAULT_SEASON_DATABASE_ID,
+  SeasonDatabaseId,
+  getSeasonStartYear,
+  normalizeSeasonDatabaseId,
+} from '../core-domain/season-database';
 import { CareerState, DataPack } from '../core-domain/types';
 import { applyDataPackToCareerState } from '../data-loader/datapack-loader';
+import { ProceduralWorld } from '../data-loader/procedural-generator';
 import { buildRealWorld } from '../data-loader/real-world-loader';
 import { createRng } from '../match-engine/prng';
 
-export function createNewCareer(
+export function createNewCareerFromWorld(
+  worldInput: ProceduralWorld,
   userClubId: string,
   managerName: string,
   seed: number = Date.now(),
   optionalDataPack?: DataPack | null,
   managerNationality?: string,
-  managerAge?: number
+  managerAge?: number,
+  databaseSeason: SeasonDatabaseId = DEFAULT_SEASON_DATABASE_ID
 ): CareerState {
-  const world = buildRealWorld(seed);
+  const normalizedSeason = normalizeSeasonDatabaseId(databaseSeason);
+  const baseStartYear = getSeasonStartYear(normalizedSeason);
+  const world: ProceduralWorld = {
+    ...worldInput,
+    clubs: { ...worldInput.clubs },
+  };
   const chosenClub = world.clubs[userClubId] ?? Object.values(world.clubs)[0];
   const finalManagerName = managerName.trim() || chosenClub.manager.name || 'Alex Mercer';
   world.clubs[chosenClub.id] = {
@@ -45,7 +59,7 @@ export function createNewCareer(
     },
   };
 
-  const startDate = getSeasonStartDate(1);
+  const startDate = getSeasonStartDate(1, baseStartYear);
   const refIds = Object.keys(world.referees);
   const initialUefaCoefficients = createInitialUefaCoefficients();
   const { cups: seededCups, qualification } = buildSeasonalCups(
@@ -55,7 +69,9 @@ export function createNewCareer(
     {},
     createRng(seed + 101),
     chosenClub.id,
-    initialUefaCoefficients
+    initialUefaCoefficients,
+    baseStartYear,
+    normalizedSeason
   );
   for (const cid of Object.keys(world.clubs)) {
     world.clubs[cid] = {
@@ -69,7 +85,8 @@ export function createNewCareer(
     chosenClub.id,
     refIds,
     1,
-    seed
+    seed,
+    baseStartYear
   );
   const userLeagueMaxMw = initialFixtures
     .filter((f) => f.competitionType === 'League' && f.competitionId === chosenClub.leagueId)
@@ -83,7 +100,8 @@ export function createNewCareer(
     world.leagues,
     initialFixtures,
     seededCups,
-    seed
+    seed,
+    baseStartYear
   );
 
   const euroBadge = qualification.clubCupTier[chosenClub.id];
@@ -123,6 +141,7 @@ export function createNewCareer(
     version: 1,
     seed,
     season: 1,
+    databaseSeason: normalizedSeason,
     matchweek: 1,
     totalMatchweeks: userLeagueMaxMw,
     currentDate: startDate,
@@ -214,4 +233,27 @@ export function createNewCareer(
   }
 
   return state;
+}
+
+export function createNewCareer(
+  userClubId: string,
+  managerName: string,
+  seed: number = Date.now(),
+  optionalDataPack?: DataPack | null,
+  managerNationality?: string,
+  managerAge?: number,
+  databaseSeason: SeasonDatabaseId = DEFAULT_SEASON_DATABASE_ID
+): CareerState {
+  const normalizedSeason = normalizeSeasonDatabaseId(databaseSeason);
+  const world = buildRealWorld(seed, normalizedSeason);
+  return createNewCareerFromWorld(
+    world,
+    userClubId,
+    managerName,
+    seed,
+    optionalDataPack,
+    managerNationality,
+    managerAge,
+    normalizedSeason
+  );
 }

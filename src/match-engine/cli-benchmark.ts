@@ -83,7 +83,7 @@ function main() {
   const logoPct = Math.round((clubList.filter((c) => Boolean(c.logoUrl)).length / clubList.length) * 100);
   const mgrPct = Math.round((clubList.filter((c) => c.manager.name.trim().length > 2).length / clubList.length) * 100);
 
-  console.log('\n=== PITCHBOSS 27 HEADLESS SEASON BENCHMARK ===');
+  console.log('\n=== PITCHBOSS HEADLESS SEASON BENCHMARK ===');
   console.log(
     `World loaded      : ${world.leagues.length} divisions | ${clubList.length} clubs | ${Object.keys(world.players).length} players | Logos ${logoPct}% | Managers ${mgrPct}%`
   );

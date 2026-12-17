@@ -1088,7 +1088,7 @@ export function createLiveMatchStepper(input: MatchSimulationInput): LiveMatchSt
     events: [...events],
     homeLineup: home.starters.map((s) => ({
       playerId: s.player.id,
-      name: `${s.player.firstName[0]}. ${s.player.lastName}`,
+      name: s.player.firstName ? `${s.player.firstName[0]}. ${s.player.lastName}` : s.player.lastName,
       pos: home.tactics.slots[s.slotIndex]?.positionLabel ?? s.player.primaryPosition,
       fitness: Math.round(s.fitness),
       goals: s.goals,
@@ -1099,7 +1099,7 @@ export function createLiveMatchStepper(input: MatchSimulationInput): LiveMatchSt
     })),
     awayLineup: away.starters.map((s) => ({
       playerId: s.player.id,
-      name: `${s.player.firstName[0]}. ${s.player.lastName}`,
+      name: s.player.firstName ? `${s.player.firstName[0]}. ${s.player.lastName}` : s.player.lastName,
       pos: away.tactics.slots[s.slotIndex]?.positionLabel ?? s.player.primaryPosition,
       fitness: Math.round(s.fitness),
       goals: s.goals,
@@ -1110,7 +1110,7 @@ export function createLiveMatchStepper(input: MatchSimulationInput): LiveMatchSt
     })),
     homeBench: home.bench.slice(0, 12).map((p) => ({
       id: p.id,
-      name: `${p.firstName[0]}. ${p.lastName}`,
+      name: p.firstName ? `${p.firstName[0]}. ${p.lastName}` : p.lastName,
       pos: p.primaryPosition,
       secondaryPositions: p.secondaryPositions,
       ovr: p.baselineOvr,
@@ -1118,7 +1118,7 @@ export function createLiveMatchStepper(input: MatchSimulationInput): LiveMatchSt
     })),
     awayBench: away.bench.slice(0, 12).map((p) => ({
       id: p.id,
-      name: `${p.firstName[0]}. ${p.lastName}`,
+      name: p.firstName ? `${p.firstName[0]}. ${p.lastName}` : p.lastName,
       pos: p.primaryPosition,
       secondaryPositions: p.secondaryPositions,
       ovr: p.baselineOvr,

@@ -308,15 +308,23 @@ export function App() {
                 }
               });
             }}
-            onStartCareer={(clubId, managerName, managerNationality, managerAge, dataPack) => {
-              void import('./career-engine/career-bootstrap').then(({ createNewCareer }) => {
-                const next = createNewCareer(
+            onStartCareer={(clubId, managerName, managerNationality, managerAge, dataPack, databaseSeason) => {
+              const seed = Date.now();
+              void Promise.all([
+                import('./career-engine/career-bootstrap'),
+                import('./data-loader/world-loader-async').then((m) =>
+                  m.loadRealWorldAsync(seed, databaseSeason)
+                ),
+              ]).then(([{ createNewCareerFromWorld }, world]) => {
+                const next = createNewCareerFromWorld(
+                  world,
                   clubId,
                   managerName,
-                  Date.now(),
+                  seed,
                   dataPack,
                   managerNationality,
-                  managerAge
+                  managerAge,
+                  databaseSeason
                 );
                 setCareer(next);
                 setActiveTab('dashboard');

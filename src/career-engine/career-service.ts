@@ -75,6 +75,9 @@ import {
 } from '../core-domain/preseason';
 import { ensureClubSchemes, sanitizeTacticsForSquad } from '../core-domain/schemes';
 import {
+  getSeasonStartYear,
+} from '../core-domain/season-database';
+import {
   computeWeeklySponsorIncomeFromContracts,
   generateInitialSponsors,
 } from '../core-domain/sponsors';
@@ -453,7 +456,7 @@ export function advanceCupRoundsIfReady(
   }
 
   const cupRoundDates = (season: number): string[] => {
-    const y1 = 2025 + season;
+    const y1 = getSeasonStartYear(state.databaseSeason) + season - 1;
     const y2 = y1 + 1;
     return [
       `${y1}-09-23`,
@@ -464,12 +467,13 @@ export function advanceCupRoundsIfReady(
     ];
   };
   const roundDateList = cupRoundDates(state.season);
+  const fallbackEndYear = getSeasonStartYear(state.databaseSeason) + state.season;
   const anyCupDue = state.cups.some((cup) => {
     if (cup.championClubId) return false;
     const rIdx = cup.currentRoundIndex;
     if (forceTrigger) {
       const targetDate =
-        cup.roundDates?.[rIdx] ?? roundDateList[rIdx] ?? `${2026 + state.season}-04-15`;
+        cup.roundDates?.[rIdx] ?? roundDateList[rIdx] ?? `${fallbackEndYear}-04-15`;
       if (state.currentDate < targetDate) return false;
     }
     return true;
@@ -501,7 +505,7 @@ export function advanceCupRoundsIfReady(
     const roundIdx = cup.currentRoundIndex;
     if (forceTrigger) {
       const targetDate =
-        cup.roundDates?.[roundIdx] ?? roundDateList[roundIdx] ?? `${2026 + state.season}-04-15`;
+        cup.roundDates?.[roundIdx] ?? roundDateList[roundIdx] ?? `${fallbackEndYear}-04-15`;
       if (state.currentDate < targetDate) return cup;
     }
     const roundMatches = cup.matches.filter((m) => m.roundIndex === roundIdx);
@@ -1536,7 +1540,8 @@ export function completeUserMatch(
     nextState.userClubId,
     Object.keys(nextState.referees),
     nextState.season,
-    nextState.seed
+    nextState.seed,
+    getSeasonStartYear(nextState.databaseSeason)
   );
 
   // Handle Pre-Season Tournament Round 1 -> Round 2 (Final / 3rd Place) & Prize Money payout
@@ -1717,7 +1722,7 @@ export function advanceOneDay(state: CareerState): DayAdvanceResult {
     };
   }
 
-  const seasonEndDate = getSeasonEndDate(state.season);
+  const seasonEndDate = getSeasonEndDate(state.season, getSeasonStartYear(state.databaseSeason));
   const userClubLeagueId = state.clubs[state.userClubId]?.leagueId;
   const remainingUserMatches = state.fixtures.filter(
     (f) =>
@@ -2026,7 +2031,8 @@ export function advanceOneDay(state: CareerState): DayAdvanceResult {
     nextState.userClubId,
     Object.keys(nextState.referees),
     nextState.season,
-    nextState.seed
+    nextState.seed,
+    getSeasonStartYear(nextState.databaseSeason)
   );
 
   // 5. Weekly Monday Finances + Coach Staff Salaries + Weekly Coach Market + Technical Star Training
@@ -3109,7 +3115,8 @@ export function advanceToNextSeason(state: CareerState): CareerState {
     const clubIds = league.standings.map((r) => r.clubId);
     rawNewFixtures.push(...generateAuthenticLeagueFixtures(league.id, clubIds, refIds, rng));
   }
-  const datedLeagueFixtures = assignFixtureDates(rawNewFixtures, nextSeason);
+  const baseStartYear = getSeasonStartYear(completedState.databaseSeason);
+  const datedLeagueFixtures = assignFixtureDates(rawNewFixtures, nextSeason, baseStartYear);
 
   const nextUefaCoefficients = rolloverEuropeanSeason(
     completedState.uefaCoefficients ?? createInitialUefaCoefficients(),
@@ -3126,7 +3133,9 @@ export function advanceToNextSeason(state: CareerState): CareerState {
     domesticCupWinnersByCountry,
     rng,
     completedState.userClubId,
-    nextUefaCoefficients
+    nextUefaCoefficients,
+    baseStartYear,
+    completedState.databaseSeason
   );
   for (const cid of qualification.allEuropeanClubIds) {
     if (nextClubs[cid]) {
@@ -3189,10 +3198,11 @@ export function advanceToNextSeason(state: CareerState): CareerState {
     completedState.userClubId,
     refIds,
     nextSeason,
-    state.seed
+    state.seed,
+    baseStartYear
   );
 
-  const seasonStartDate = getSeasonStartDate(nextSeason);
+  const seasonStartDate = getSeasonStartDate(nextSeason, baseStartYear);
   const userClubAfter = nextClubs[completedState.userClubId];
   const rolledOverAcademy = completedState.youthAcademy
     ? {
@@ -3245,7 +3255,8 @@ export function advanceToNextSeason(state: CareerState): CareerState {
     nextLeagues,
     newFixtures,
     nextCups,
-    state.seed
+    state.seed,
+    baseStartYear
   );
 
   messages.push({
@@ -5630,7 +5641,7 @@ export function scheduleFriendlyMatch(
   const check = validateYearRoundFriendlyDate(
     targetDate,
     state.currentDate,
-    getSeasonEndDate(state.season),
+    getSeasonEndDate(state.season, getSeasonStartYear(state.databaseSeason)),
     occupied,
     squadType
   );
@@ -6352,7 +6363,7 @@ export function maybeActivateLeaguePostSeasonSplits(
   let leaguesChanged = false;
   const addedFixtures: Fixture[] = [];
   const refIds = Object.keys(state.referees);
-  const seasonEndYear = 2026 + state.season;
+  const seasonEndYear = getSeasonStartYear(state.databaseSeason) + state.season;
 
   for (let idx = 0; idx < state.leagues.length; idx++) {
     const league = state.leagues[idx];

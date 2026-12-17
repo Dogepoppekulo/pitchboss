@@ -15,7 +15,7 @@ function main() {
   let state = createNewCareer('real-club-44', 'Market Validator', 20270519);
   const rng = createRng(998877);
 
-  console.log('\n=== PITCHBOSS 27 5-SEASON MARKET, SCR & 4-GATE VALIDATOR ===');
+  console.log('\n=== PITCHBOSS 5-SEASON MARKET, SCR & 4-GATE VALIDATOR ===');
 
   let athleticNonSpanishViolations = 0;
   let eliteU29Downgrades = 0;

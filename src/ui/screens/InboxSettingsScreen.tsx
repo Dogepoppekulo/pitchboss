@@ -99,7 +99,7 @@ export const InboxSettingsScreen: React.FC<InboxSettingsScreenProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `pitchboss27-s${state.season}-mw${state.matchweek}.json`;
+    a.download = `pitchboss-s${state.season}-mw${state.matchweek}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -303,7 +303,7 @@ export const InboxSettingsScreen: React.FC<InboxSettingsScreenProps> = ({
                   })}
                   {visibleInbox.length === 0 && (
                     <div className="rounded-xl border border-white/10 bg-slate-900/40 p-4 text-center text-xs text-slate-400">
-                      Nessun messaggio in questa vista.
+                      No messages in this view.
                     </div>
                   )}
                 </div>
@@ -397,11 +397,11 @@ export const InboxSettingsScreen: React.FC<InboxSettingsScreenProps> = ({
                     <button
                       type="button"
                       onClick={() => void handleSaveSlot(slotId)}
-                      title="Salva in questo slot"
+                      title="Save to this slot"
                       className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10.5px] font-extrabold text-slate-950 hover:bg-[#d8ff66]"
                     >
                       <Save className="h-3 w-3" />
-                      Salva
+                      Save
                     </button>
                     {sum && (
                       <>
@@ -410,12 +410,12 @@ export const InboxSettingsScreen: React.FC<InboxSettingsScreenProps> = ({
                           onClick={() => void handleLoadSlot(slotId)}
                           className="rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2 py-1 text-[10.5px] font-bold text-cyan-200 hover:bg-cyan-500/25"
                         >
-                          Carica
+                          Load
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleDeleteSlot(slotId)}
-                          title="Elimina slot"
+                          title="Delete slot"
                           className="rounded-lg border border-rose-500/35 p-1 text-rose-300 hover:bg-rose-500/15"
                         >
                           <Trash2 className="h-3 w-3" />

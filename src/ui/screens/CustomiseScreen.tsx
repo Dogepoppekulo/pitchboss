@@ -95,7 +95,7 @@ export const CustomiseScreen: React.FC<CustomiseScreenProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `pitchboss27-s${state.season}-mw${state.matchweek}.json`;
+    a.download = `pitchboss-s${state.season}-mw${state.matchweek}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

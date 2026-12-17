@@ -20,7 +20,8 @@ export function getUserFirstLeagueDate(
   fixtures: Fixture[],
   clubId: string,
   leagueId: string,
-  season: number
+  season: number,
+  baseStartYear = 2026
 ): string {
   const userLeagueFixtures = fixtures
     .filter(
@@ -33,7 +34,7 @@ export function getUserFirstLeagueDate(
   if (userLeagueFixtures.length > 0) {
     return userLeagueFixtures[0].scheduledDate;
   }
-  return getLeagueSeasonDates(leagueId, season).startDate;
+  return getLeagueSeasonDates(leagueId, season, baseStartYear).startDate;
 }
 
 /**
@@ -193,14 +194,16 @@ export function generatePreSeasonState(
   leagues: League[],
   fixtures: Fixture[],
   cups: CupCompetition[],
-  seed: number
+  seed: number,
+  baseStartYear = 2026
 ): PreSeasonState {
   const rng = createRng(seed + season * 499 + userClub.id.length * 31);
   const firstLeagueDate = getUserFirstLeagueDate(
     fixtures,
     userClub.id,
     userClub.leagueId,
-    season
+    season,
+    baseStartYear
   );
   const cutoffDate = getPreSeasonCutoffDate(firstLeagueDate);
   const occupied = getClubOccupiedDates(fixtures, cups, userClub.id);

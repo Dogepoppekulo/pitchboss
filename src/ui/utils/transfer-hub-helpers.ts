@@ -19,7 +19,7 @@ export interface TransferWindowSummary {
 }
 
 /**
- * Computes Italian transfer window banner summary and days remaining.
+ * Computes English transfer window banner summary and days remaining.
  * Summer window: Jul 1 -> Sep 1; Winter window: Jan 1 -> Feb 1.
  */
 export function getTransferWindowSummary(
@@ -34,9 +34,9 @@ export function getTransferWindowSummary(
   if (!isOpen) {
     return {
       isOpen: false,
-      windowName: 'Mercato Chiuso',
-      badgeLabel: 'WINDOW CLOSED // CHIUSO',
-      subtext: `Solo Svincolati & Prestiti in Scadenza • Stagione ${season}`,
+      windowName: 'Window Closed',
+      badgeLabel: 'WINDOW CLOSED',
+      subtext: `Free Agents & Expiring Contracts Only • Season ${season}`,
       daysRemaining: 0,
     };
   }
@@ -44,13 +44,13 @@ export function getTransferWindowSummary(
   const isSummer = month >= 7;
   const endDate = isSummer ? `${year}-09-01` : `${year}-02-01`;
   const daysRemaining = Math.max(1, diffDays(currentDate, endDate));
-  const windowName = isSummer ? 'Mercato Estivo' : 'Mercato Invernale';
+  const windowName = isSummer ? 'Summer Window' : 'Winter Window';
 
   return {
     isOpen: true,
     windowName,
-    badgeLabel: 'WINDOW OPEN // APERTO',
-    subtext: `${windowName} • ${daysRemaining} ${daysRemaining === 1 ? 'Giorno Rimanente' : 'Giorni Rimanenti'} • Stagione ${season}`,
+    badgeLabel: 'WINDOW OPEN',
+    subtext: `${windowName} • ${daysRemaining} ${daysRemaining === 1 ? 'Day Remaining' : 'Days Remaining'} • Season ${season}`,
     daysRemaining,
   };
 }
@@ -187,5 +187,5 @@ export function computeLeagueTransferStats(
 }
 
 export function formatAnnualWage(wageWeekly: number): string {
-  return `${formatMoney(wageWeekly * 52)}/anno`;
+  return `${formatMoney(wageWeekly * 52)}/yr`;
 }

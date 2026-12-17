@@ -13,7 +13,8 @@
     "sim:10season": "tsx src/match-engine/cli-10season.ts",
     "sim:market": "tsx src/match-engine/cli-market-5season.ts",
     "sim:balancer": "tsx src/match-engine/cli-balancer-10season.ts",
-    "data:sync": "node scripts/build-real-db.mjs"
+    "data:sync": "node scripts/build-real-db.mjs",
+    "data:clubelo-05": "node scripts/import-clubelo-2005.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.562.0",

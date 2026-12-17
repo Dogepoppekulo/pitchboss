@@ -151,7 +151,7 @@ export function parseNaturalScoutQuery(
   // 1. Free agents
   if (/\b(svincolat[io]|free\s*agent[s]?|parametro\s*zero)\b/i.test(lower)) {
     patch.countryFilter = FREE_AGENT_CLUB_ID;
-    summaryTags.push('Solo Svincolati');
+    summaryTags.push('Free Agents');
   }
 
   // 2. Age range (e.g., "18-23", "u21", "under 23", "over 30")
@@ -161,7 +161,7 @@ export function parseNaturalScoutQuery(
     const b = Math.max(a, Math.min(45, Number(ageRangeMatch[2])));
     patch.minAge = a;
     patch.maxAge = b;
-    summaryTags.push(`Età ${a}-${b}`);
+    summaryTags.push(`Age ${a}-${b}`);
   } else {
     const underMatch = lower.match(/\b(?:u|under)\s*(\d{2})\b/);
     if (underMatch) {
@@ -174,7 +174,7 @@ export function parseNaturalScoutQuery(
     if (overAgeMatch) {
       const floor = Math.max(16, Math.min(40, Number(overAgeMatch[1])));
       patch.minAge = floor;
-      summaryTags.push(`Età ${floor}+`);
+      summaryTags.push(`Age ${floor}+`);
     }
   }
 
@@ -228,13 +228,13 @@ export function parseNaturalScoutQuery(
       const mapped = NATIONALITY_SYNONYMS[tok];
       if (natLookup.has(mapped.toLowerCase())) {
         patch.nationalityFilter = natLookup.get(mapped.toLowerCase());
-        summaryTags.push(`Naz: ${patch.nationalityFilter}`);
+        summaryTags.push(`Nat: ${patch.nationalityFilter}`);
         continue;
       }
     }
     if (!patch.nationalityFilter && natLookup.has(tok)) {
       patch.nationalityFilter = natLookup.get(tok);
-      summaryTags.push(`Naz: ${patch.nationalityFilter}`);
+      summaryTags.push(`Nat: ${patch.nationalityFilter}`);
       continue;
     }
     if (STOP_WORDS.has(tok) || /^\d+$/.test(tok)) continue;
@@ -243,7 +243,7 @@ export function parseNaturalScoutQuery(
 
   if (leftoverTokens.length > 0) {
     patch.lastNameQuery = leftoverTokens.join(' ');
-    summaryTags.push(`Nome: "${patch.lastNameQuery}"`);
+    summaryTags.push(`Name: "${patch.lastNameQuery}"`);
   }
 
   return { patch, summaryTags };

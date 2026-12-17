@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  Database,
   FolderOpen,
   Globe,
+  History,
   Minus,
   Play,
   Plus,
@@ -18,8 +20,14 @@ import {
   Wallet,
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { getSeasonStartDate } from '../../core-domain/calendar';
 import { UEFA_COUNTRY_QUOTAS } from '../../core-domain/european-cups';
-import { Club, DataPack, League } from '../../core-domain/types';
+import {
+  DEFAULT_SEASON_DATABASE_ID,
+  getSeasonDatabaseMeta,
+  getSeasonStartYear,
+} from '../../core-domain/season-database';
+import { Club, DataPack, League, SeasonDatabaseId } from '../../core-domain/types';
 import { applyDataPackToCareerState, validateDataPack } from '../../data-loader/datapack-loader';
 import type { ProceduralWorld } from '../../data-loader/procedural-generator';
 import { loadRealWorldAsync } from '../../data-loader/world-loader-async';
@@ -35,6 +43,7 @@ import {
   TiltCard,
 } from '../components/motion';
 import { NativeDialog } from '../components/NativeDialog';
+import { RemakeHistoryModal } from '../components/RemakeHistoryModal';
 import { formatMoney } from '../utils/format';
 
 interface StartScreenProps {
@@ -45,7 +54,8 @@ interface StartScreenProps {
     managerName: string,
     managerNationality: string,
     managerAge: number,
-    dataPack: DataPack | null
+    dataPack: DataPack | null,
+    databaseSeason?: SeasonDatabaseId
   ) => void;
 }
 
@@ -53,7 +63,7 @@ const SAMPLE_PACK: DataPack = {
   packId: 'custom-legends-pack-v1',
   name: 'Custom Club & Manager Tweaks (Sample Pack)',
   version: '1.0.0',
-  author: 'PitchBoss User',
+  author: 'PITCHBOSS User',
   leagues: [{ id: 'league-serie-a', name: 'Serie A Enilive', shortName: 'SA' }],
   clubs: [
     {
@@ -140,16 +150,24 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   onResumeCareer,
   onStartCareer,
 }) => {
+  const [databaseSeason, setDatabaseSeason] = useState<SeasonDatabaseId>(DEFAULT_SEASON_DATABASE_ID);
+  const [remakeHistoryOpen, setRemakeHistoryOpen] = useState<boolean>(false);
+  const [isSwitchingSeason, setIsSwitchingSeason] = useState<boolean>(false);
   const [loadedWorld, setLoadedWorld] = useState<ProceduralWorld | null>(null);
   useEffect(() => {
     let active = true;
-    void loadRealWorldAsync(202701).then((w) => {
-      if (active) setLoadedWorld(w);
+    setIsSwitchingSeason(true);
+    void loadRealWorldAsync(202701, databaseSeason).then((w) => {
+      if (active) {
+        setLoadedWorld(w);
+        setIsSwitchingSeason(false);
+      }
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [databaseSeason]);
+  const activeSeasonMeta = useMemo(() => getSeasonDatabaseMeta(databaseSeason), [databaseSeason]);
   const baseWorld = loadedWorld ?? EMPTY_WORLD;
   const isLoadingWorld = loadedWorld === null;
   const [dataPack, setDataPack] = useState<DataPack | null>(null);
@@ -175,14 +193,16 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
   const previewWorld = useMemo(() => {
     if (!dataPack) return baseWorld;
+    const baseStartYear = getSeasonStartYear(databaseSeason);
     const dummyState = {
       version: 1,
       seed: 202701,
       season: 1,
+      databaseSeason,
       matchweek: 1,
       totalMatchweeks: baseWorld.totalMatchweeks,
-      currentDate: '2026-08-14',
-      lastDevelopmentMonth: '2026-08',
+      currentDate: getSeasonStartDate(1, baseStartYear),
+      lastDevelopmentMonth: `${baseStartYear}-07`,
       lastCalendarAlert: null,
       userClubId: 'real-club-44',
       managerName: 'Preview',
@@ -201,7 +221,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       jobOffers: [],
     };
     return applyDataPackToCareerState(dummyState, dataPack).state;
-  }, [baseWorld, dataPack]);
+  }, [baseWorld, dataPack, databaseSeason]);
 
   const playableCountries = useMemo(() => {
     const present = Array.from(
@@ -231,6 +251,12 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     [previewWorld.leagues, selectedLeagueId, countryLeagues]
   );
 
+  useEffect(() => {
+    if (selectedLeague && selectedLeague.id !== selectedLeagueId) {
+      setSelectedLeagueId(selectedLeague.id);
+    }
+  }, [selectedLeague, selectedLeagueId]);
+
   const leagueClubs = useMemo(
     () =>
       Object.values(previewWorld.clubs)
@@ -245,6 +271,12 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   }, [leagueClubs, selectedClubId]);
 
   const selectedClub = leagueClubs[wheelIdx] ?? leagueClubs[0];
+
+  useEffect(() => {
+    if (selectedClub && selectedClub.id !== selectedClubId) {
+      setSelectedClubId(selectedClub.id);
+    }
+  }, [selectedClub, selectedClubId]);
 
   const clubAvgOvr = useMemo(() => {
     if (!selectedClub) return 70;
@@ -377,7 +409,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-3 sm:gap-4 min-w-0">
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white uppercase leading-none">
-                PitchBoss <span className="text-white">27</span>
+                PITCHBOSS
               </h1>
 
               <span className="hidden sm:inline-block h-5 w-px bg-white/15" aria-hidden="true" />
@@ -400,6 +432,70 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-slate-900/90 p-0.5">
+                <Database
+                  className={`h-3.5 w-3.5 ml-1.5 mr-0.5 shrink-0 ${
+                    isSwitchingSeason ? 'text-white/50 animate-pulse' : 'text-white'
+                  }`}
+                />
+                <button
+                  type="button"
+                  aria-pressed={databaseSeason === DEFAULT_SEASON_DATABASE_ID}
+                  onClick={() => setDatabaseSeason(DEFAULT_SEASON_DATABASE_ID)}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-mono-num transition ${
+                    databaseSeason === DEFAULT_SEASON_DATABASE_ID
+                      ? 'bg-white text-slate-950 font-extrabold shadow-sm'
+                      : 'text-slate-300 hover:text-white font-bold'
+                  }`}
+                >
+                  26/27
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={databaseSeason !== DEFAULT_SEASON_DATABASE_ID}
+                  onClick={() => setRemakeHistoryOpen(true)}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] transition ${
+                    databaseSeason !== DEFAULT_SEASON_DATABASE_ID
+                      ? 'bg-white text-slate-950 font-extrabold shadow-sm'
+                      : 'text-slate-300 hover:text-white font-bold'
+                  }`}
+                >
+                  <History className="h-3 w-3 shrink-0" />
+                  <span>
+                    {databaseSeason !== DEFAULT_SEASON_DATABASE_ID
+                      ? `Remake History • ${activeSeasonMeta.label}`
+                      : 'Remake History'}
+                  </span>
+                </button>
+                <div className="group relative flex items-center pr-0.5">
+                  <button
+                    type="button"
+                    aria-label="Season database info"
+                    title={`${activeSeasonMeta.fullLabel}: ${activeSeasonMeta.description}`}
+                    className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/35 bg-white/10 text-[10px] font-extrabold text-white hover:bg-white hover:text-slate-950 transition"
+                  >
+                    !
+                  </button>
+                  <div className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity absolute right-0 top-full mt-2 z-50 w-72 rounded-xl border border-white/20 bg-slate-950/95 p-2.5 text-left text-[11px] leading-snug text-slate-200 shadow-2xl space-y-1.5">
+                    <div className="font-bold text-white">{activeSeasonMeta.fullLabel}</div>
+                    <div>{activeSeasonMeta.description}</div>
+                    {activeSeasonMeta.reigningChampions && activeSeasonMeta.reigningChampions.length > 0 && (
+                      <div className="border-t border-white/10 pt-1 text-[10px] text-slate-300">
+                        <span className="font-bold text-white">Defending Champions: </span>
+                        {activeSeasonMeta.reigningChampions.map((rc) => `${rc.competition}: ${rc.club}`).join(' • ')}
+                      </div>
+                    )}
+                    {activeSeasonMeta.eraStorylines && activeSeasonMeta.eraStorylines.length > 0 && (
+                      <div className="border-t border-white/10 pt-1 text-[10px] text-slate-300 space-y-0.5">
+                        {activeSeasonMeta.eraStorylines.map((line) => (
+                          <div key={line}>• {line}</div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               <SlidingTabs
                 ariaLabel="Manager profile mode"
                 size="sm"
@@ -436,9 +532,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                 type="button"
                 onClick={() => setPackModalOpen(true)}
                 title="Data Packs"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-cyan-400/60 hover:text-white transition"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-white/60 hover:text-white transition"
               >
-                <Shield className="h-3.5 w-3.5 text-cyan-400" />
+                <Shield className="h-3.5 w-3.5 text-white" />
                 {dataPack ? dataPack.name : 'Packs'}
               </button>
 
@@ -616,7 +712,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                 <button
                   key={league.id}
                   type="button"
-                  title={league.name}
+                  title={
+                    league.dataStatus
+                      ? `${league.name} (${league.dataStatus === 'VERIFIED' ? 'Verified' : league.dataStatus === 'PARTIAL_VERIFIED' ? 'Partial' : 'Pending Verification'})`
+                      : league.name
+                  }
                   aria-label={league.name}
                   aria-pressed={active}
                   onClick={() => {
@@ -801,8 +901,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             as="div"
             animateEnter={false}
             breathing
-            auraColor="rgba(45, 212, 191, 0.24)"
-            borderColor="#2dd4bf"
+            auraColor="rgba(255, 255, 255, 0.16)"
+            borderColor="rgba(255, 255, 255, 0.35)"
             className="shrink-0 relative z-30 pb-panel-hero flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 py-2.5"
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -851,7 +951,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   resolvedManagerName,
                   managerNationality,
                   managerAge,
-                  dataPack
+                  dataPack,
+                  databaseSeason
                 )
               }
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-2.5 text-sm font-extrabold uppercase tracking-wider text-slate-950 shadow-lg hover:bg-slate-200 shrink-0"
@@ -862,6 +963,16 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           </AuraCard>
         )}
       </div>
+
+      <RemakeHistoryModal
+        open={remakeHistoryOpen}
+        selectedSeason={databaseSeason}
+        onSelect={(seasonId) => {
+          setDatabaseSeason(seasonId);
+          setRemakeHistoryOpen(false);
+        }}
+        onClose={() => setRemakeHistoryOpen(false)}
+      />
 
       {/* Existing Real Manager Picker Modal (grouped by country flag & league logo) */}
       <NativeDialog

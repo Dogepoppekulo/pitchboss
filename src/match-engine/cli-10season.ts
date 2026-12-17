@@ -12,7 +12,7 @@ function main() {
   const initialAvgOvr =
     initialClubPlayers.reduce((s, p) => s + p.baselineOvr, 0) / Math.max(1, initialClubPlayers.length);
 
-  console.log('\n=== PITCHBOSS 27 10-SEASON HEADLESS VALIDATOR ===');
+  console.log('\n=== PITCHBOSS 10-SEASON HEADLESS VALIDATOR ===');
   console.log(
     `Baseline S1: ${state.leagues.length} leagues | ${Object.keys(state.clubs).length} clubs | ${initialClubPlayers.length} club players | Avg OVR ${initialAvgOvr.toFixed(2)}`
   );

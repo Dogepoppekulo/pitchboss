@@ -348,31 +348,83 @@ function shiftIsoYear(dateStr: string, deltaYears: number): string {
  */
 export function getUefaSeasonCalendar(
   competitionId: EuropeanCompetitionId,
-  season: number
+  season: number,
+  baseStartYear = 2026
 ): UefaSeasonCalendar {
-  const extraShift = Math.max(0, season - 2);
+  const eraYearOffset = baseStartYear - 2026;
+  const extraShift = Math.max(0, season - 2) + eraYearOffset;
 
   if (competitionId === 'UCL') {
     const base =
-      season === 1
+      baseStartYear === 2000 && season === 1
         ? {
             leaguePhaseDates: [
-              '2026-09-09',
-              '2026-10-14',
-              '2026-10-21',
-              '2026-11-04',
-              '2026-11-25',
-              '2026-12-09',
-              '2027-01-20',
-              '2027-01-27',
+              '2000-09-12',
+              '2000-09-19',
+              '2000-09-26',
+              '2000-10-17',
+              '2000-10-24',
+              '2000-11-07',
+              '2000-11-21',
+              '2001-03-13',
             ],
-            koPlayoffDates: ['2027-02-17', '2027-02-24'] as [string, string],
-            r16Dates: ['2027-03-10', '2027-03-17'] as [string, string],
-            qfDates: ['2027-04-07', '2027-04-14'] as [string, string],
-            sfDates: ['2027-04-28', '2027-05-05'] as [string, string],
-            finalDate: '2027-06-05',
-            finalVenue: 'Madrid (Metropolitano)',
+            koPlayoffDates: ['2001-03-20', '2001-03-27'] as [string, string],
+            r16Dates: ['2001-03-21', '2001-03-28'] as [string, string],
+            qfDates: ['2001-04-03', '2001-04-17'] as [string, string],
+            sfDates: ['2001-05-01', '2001-05-08'] as [string, string],
+            finalDate: '2001-05-23',
+            finalVenue: 'San Siro, Milan',
           }
+        : baseStartYear === 2005 && season === 1
+          ? {
+              leaguePhaseDates: [
+                '2005-09-13',
+                '2005-09-27',
+                '2005-10-18',
+                '2005-11-01',
+                '2005-11-22',
+                '2005-12-06',
+                '2006-02-21',
+                '2006-03-07',
+              ],
+              koPlayoffDates: ['2006-02-21', '2006-03-07'] as [string, string],
+              r16Dates: ['2006-02-22', '2006-03-08'] as [string, string],
+              qfDates: ['2006-03-28', '2006-04-04'] as [string, string],
+              sfDates: ['2006-04-18', '2006-04-25'] as [string, string],
+              finalDate: '2006-05-17',
+              finalVenue: 'Stade de France, Saint-Denis (Paris)',
+            }
+          : season === 1
+          ? {
+              leaguePhaseDates: [
+                '2026-09-09',
+                '2026-10-14',
+                '2026-10-21',
+                '2026-11-04',
+                '2026-11-25',
+                '2026-12-09',
+                '2027-01-20',
+                '2027-01-27',
+              ].map((d) => shiftIsoYear(d, eraYearOffset)),
+              koPlayoffDates: [
+                shiftIsoYear('2027-02-17', eraYearOffset),
+                shiftIsoYear('2027-02-24', eraYearOffset),
+              ] as [string, string],
+              r16Dates: [
+                shiftIsoYear('2027-03-10', eraYearOffset),
+                shiftIsoYear('2027-03-17', eraYearOffset),
+              ] as [string, string],
+              qfDates: [
+                shiftIsoYear('2027-04-07', eraYearOffset),
+                shiftIsoYear('2027-04-14', eraYearOffset),
+              ] as [string, string],
+              sfDates: [
+                shiftIsoYear('2027-04-28', eraYearOffset),
+                shiftIsoYear('2027-05-05', eraYearOffset),
+              ] as [string, string],
+              finalDate: shiftIsoYear('2027-06-05', eraYearOffset),
+              finalVenue: 'Madrid (Metropolitano)',
+            }
         : {
             leaguePhaseDates: [
               '2027-09-08',
@@ -429,25 +481,75 @@ export function getUefaSeasonCalendar(
 
   if (competitionId === 'UEL') {
     const base =
-      season === 1
+      baseStartYear === 2000 && season === 1
         ? {
             leaguePhaseDates: [
-              '2026-09-17',
-              '2026-10-15',
-              '2026-10-22',
-              '2026-11-05',
-              '2026-11-26',
-              '2026-12-10',
-              '2027-01-21',
-              '2027-01-28',
+              '2000-09-14',
+              '2000-09-28',
+              '2000-10-26',
+              '2000-11-09',
+              '2000-11-23',
+              '2000-12-07',
+              '2001-02-15',
+              '2001-02-22',
             ],
-            koPlayoffDates: ['2027-02-18', '2027-02-25'] as [string, string],
-            r16Dates: ['2027-03-11', '2027-03-18'] as [string, string],
-            qfDates: ['2027-04-08', '2027-04-15'] as [string, string],
-            sfDates: ['2027-04-29', '2027-05-06'] as [string, string],
-            finalDate: '2027-05-26',
-            finalVenue: 'Frankfurt (Waldstadion)',
+            koPlayoffDates: ['2001-03-01', '2001-03-08'] as [string, string],
+            r16Dates: ['2001-03-15', '2001-03-22'] as [string, string],
+            qfDates: ['2001-04-05', '2001-04-12'] as [string, string],
+            sfDates: ['2001-04-26', '2001-05-03'] as [string, string],
+            finalDate: '2001-05-16',
+            finalVenue: 'Westfalenstadion, Dortmund',
           }
+        : baseStartYear === 2005 && season === 1
+          ? {
+              leaguePhaseDates: [
+                '2005-09-15',
+                '2005-09-29',
+                '2005-10-20',
+                '2005-11-03',
+                '2005-11-24',
+                '2005-12-01',
+                '2005-12-14',
+                '2006-02-15',
+              ],
+              koPlayoffDates: ['2006-02-15', '2006-02-23'] as [string, string],
+              r16Dates: ['2006-03-09', '2006-03-16'] as [string, string],
+              qfDates: ['2006-03-30', '2006-04-06'] as [string, string],
+              sfDates: ['2006-04-20', '2006-04-27'] as [string, string],
+              finalDate: '2006-05-10',
+              finalVenue: 'Philips Stadion, Eindhoven',
+            }
+          : season === 1
+          ? {
+              leaguePhaseDates: [
+                '2026-09-17',
+                '2026-10-15',
+                '2026-10-22',
+                '2026-11-05',
+                '2026-11-26',
+                '2026-12-10',
+                '2027-01-21',
+                '2027-01-28',
+              ].map((d) => shiftIsoYear(d, eraYearOffset)),
+              koPlayoffDates: [
+                shiftIsoYear('2027-02-18', eraYearOffset),
+                shiftIsoYear('2027-02-25', eraYearOffset),
+              ] as [string, string],
+              r16Dates: [
+                shiftIsoYear('2027-03-11', eraYearOffset),
+                shiftIsoYear('2027-03-18', eraYearOffset),
+              ] as [string, string],
+              qfDates: [
+                shiftIsoYear('2027-04-08', eraYearOffset),
+                shiftIsoYear('2027-04-15', eraYearOffset),
+              ] as [string, string],
+              sfDates: [
+                shiftIsoYear('2027-04-29', eraYearOffset),
+                shiftIsoYear('2027-05-06', eraYearOffset),
+              ] as [string, string],
+              finalDate: shiftIsoYear('2027-05-26', eraYearOffset),
+              finalVenue: 'Frankfurt (Waldstadion)',
+            }
         : {
             // UEL Thursdays aligned to UCL 2027/28 matchweeks, Final before UCL May 27
             leaguePhaseDates: [

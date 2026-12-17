@@ -70,6 +70,7 @@ interface HydratedLegacyClub {
 function normExpansionClubKey(s: string): string {
   return s
     .toLowerCase()
+    .replace(/ı/g, 'i')
     .replace(/ø/g, 'o')
     .replace(/æ/g, 'ae')
     .replace(/ß/g, 'ss')
@@ -78,6 +79,32 @@ function normExpansionClubKey(s: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '');
+}
+
+const LEGACY_LEAGUE_IDS_BY_COUNTRY: Readonly<Record<string, readonly number[]>> = {
+  Poland: [66],
+  Norway: [41],
+  Denmark: [1],
+  Austria: [80],
+  Ireland: [65],
+  Romania: [330],
+  Czechia: [76],
+  Croatia: [76],
+  Ukraine: [76],
+  Cyprus: [76],
+  Hungary: [76],
+  Azerbaijan: [76],
+  Finland: [76],
+};
+
+function hashClubSeed(baseSeed: number, leagueId: string, clubId: string): number {
+  let h = baseSeed ^ 0x9e3779b9;
+  const s = `${leagueId}::${clubId}`;
+  for (let i = 0; i < s.length; i++) {
+    h = Math.imul(h ^ s.charCodeAt(i), 0x85ebca6b);
+    h = (h ^ (h >>> 13)) >>> 0;
+  }
+  return h || 1;
 }
 
 const HYDRATION_CLUB_ALIASES: Record<string, string> = {
@@ -107,15 +134,27 @@ const HYDRATED_CLUB_BY_KEY: Map<string, HydratedLegacyClub> = (() => {
   return m;
 })();
 
-function findHydratedLegacyClub(clubName: string): HydratedLegacyClub | undefined {
+function findHydratedLegacyClub(
+  clubName: string,
+  country: string,
+  isReserve = false
+): HydratedLegacyClub | undefined {
+  if (isReserve || /\s(II|B)$/i.test(clubName.trim())) return undefined;
+  const allowedLeagues = LEGACY_LEAGUE_IDS_BY_COUNTRY[country];
+  if (!allowedLeagues || allowedLeagues.length === 0) return undefined;
+
+  const isAllowed = (hc: HydratedLegacyClub) => allowedLeagues.includes(hc.legacyLeagueId);
   const k = normExpansionClubKey(clubName);
   const direct = HYDRATED_CLUB_BY_KEY.get(k);
-  if (direct) return direct;
+  if (direct && isAllowed(direct)) return direct;
   const alias = HYDRATION_CLUB_ALIASES[k];
-  if (alias && HYDRATED_CLUB_BY_KEY.has(alias)) return HYDRATED_CLUB_BY_KEY.get(alias);
+  if (alias) {
+    const aliased = HYDRATED_CLUB_BY_KEY.get(alias);
+    if (aliased && isAllowed(aliased)) return aliased;
+  }
   if (k.length >= 6) {
     for (const [hk, hc] of HYDRATED_CLUB_BY_KEY.entries()) {
-      if (hk.length >= 6 && (hk.includes(k) || k.includes(hk))) {
+      if (isAllowed(hc) && hk.length >= 6 && (hk.includes(k) || k.includes(hk))) {
         return hc;
       }
     }
@@ -1699,7 +1738,11 @@ function getNamePoolIndex(country: string): number {
   }
 }
 
-export function buildUefaExpansionEntities(seed: number): {
+export function buildUefaExpansionEntities(
+  seed: number,
+  excludedLegacyPlayerIds?: ReadonlySet<number>,
+  excludedCorePlayerKeys?: ReadonlySet<string>
+): {
   leagues: League[];
   clubs: Record<string, Club>;
   players: Record<string, Player>;
@@ -1710,6 +1753,8 @@ export function buildUefaExpansionEntities(seed: number): {
   const clubs: Record<string, Club> = {};
   const players: Record<string, Player> = {};
   const clubsByLeague = new Map<string, string[]>();
+  const usedLegacyIds = new Set<number>(excludedLegacyPlayerIds ?? []);
+  const usedProceduralMgrs = new Set<string>();
 
   for (const spec of EXPANSION_LEAGUES) {
     const leaguePrestige = computeBaseLeaguePrestige(spec.country, spec.tier);
@@ -1720,7 +1765,8 @@ export function buildUefaExpansionEntities(seed: number): {
 
     spec.clubs.forEach((cSeed, cIdx) => {
       const clubId = cSeed.id ?? `exp-club-${spec.shortName.toLowerCase()}-${slugify(cSeed.name)}`;
-      const hydrated = findHydratedLegacyClub(cSeed.name);
+      const clubRng = createRng(hashClubSeed(seed, spec.id, clubId));
+      const hydrated = findHydratedLegacyClub(cSeed.name, spec.country, Boolean(cSeed.nonPromotable));
       const clubPrestige = hydrated
         ? clamp(hydrated.overallRating + (cSeed.ovrBoost ?? 0), 46, 84)
         : clamp(leaguePrestige + (cSeed.ovrBoost ?? 0) - Math.floor(cIdx * 0.25), 44, 82);
@@ -1738,118 +1784,52 @@ export function buildUefaExpansionEntities(seed: number): {
 
       const squadTemplate =
         spec.simulationTier === 'PLAYABLE' ? SQUAD_POSITIONS_20 : SQUAD_POSITIONS_16;
-      const clubPlayers: Player[] =
-        hydrated && hydrated.players.length >= 15
-          ? hydrated.players.map((hp, pIdx) => {
-              const pos = hp.primaryPosition;
-              const baseOvr = hp.baselineOvr;
-              const potential = Math.max(baseOvr, hp.potential);
-              const posGroup = getPositionGroup(pos);
-              const groupRoles = ROLE_OPTIONS_BY_GROUP[posGroup];
-              const preferredRoles = groupRoles
-                .slice(0, Math.min(3, groupRoles.length))
-                .map((role, rIdx) => ({
-                  role,
-                  affinity: (rIdx === 0 && baseOvr >= 70 ? 'Role++' : rIdx <= 1 ? 'Role+' : 'Familiar') as
-                    | 'Familiar'
-                    | 'Role+'
-                    | 'Role++',
-                }));
-              const pid = `exp-pl-${clubId}-${hp.legacyPlayerId}`;
-              const wageWeekly = Math.max(900, Math.round(Math.pow(Math.max(40, baseOvr - 35), 2.1) * 18));
-              const p: Player = {
-                id: pid,
-                firstName: hp.firstName,
-                lastName: hp.lastName,
-                age: hp.age,
-                nationality: hp.nationality || spec.country,
-                heightCm: hp.heightCm,
-                weightKg: hp.weightKg,
-                preferredFoot: hp.preferredFoot,
-                weakFoot: clamp(hp.weakFoot, 1, 5) as 1 | 2 | 3 | 4 | 5,
-                skillMoves: clamp(hp.skillMoves, 1, 5) as 1 | 2 | 3 | 4 | 5,
-                bodyType: 'Average',
-                accelerate: rng.pick<AcceleRATE>(['Controlled', 'Explosive', 'Lengthy']),
-                baselineOvr: baseOvr,
-                dynamicOvrMod: 0,
-                potential,
-                growthProfile: rng.pick<GrowthProfile>([
-                  'Default',
-                  'Consistent Performer',
-                  'Explosive Start',
-                  'Late Bloomer',
-                ]),
-                growthProgress: 0,
-                recentRatings: [],
-                recentMinutes: [],
-                primaryPosition: pos,
-                secondaryPositions:
-                  hp.secondaryPositions.length > 0
-                    ? hp.secondaryPositions.filter((sp) => sp !== pos).slice(0, 6)
-                    : deriveSecondaryPositions(pos, rng),
-                preferredRoles,
-                attributes: hp.attributes,
-                igs:
-                  hp.attributes.pace +
-                  hp.attributes.shooting +
-                  hp.attributes.passing +
-                  hp.attributes.dribbling +
-                  hp.attributes.defending +
-                  hp.attributes.physical,
-                playStyles: deriveDatapackPlayStyles(pos, baseOvr, hp.attributes, rng),
-                personality: rng.pick<Personality>([
-                  'Team Player',
-                  'Individual',
-                  'Ultimate Professional',
-                  'Normal',
-                ]),
-                temper: rng.pick<Temper>(['Calm', 'Normal', 'Hot Temper']),
-                morale: 74,
-                fitness: 96,
-                sharpness: 82,
-                injuredWeeks: 0,
-                yellowCardsSeason: 0,
-                suspendedMatches: 0,
-                clubId,
-                wageWeekly,
-                contractYearsLeft: hp.contractYearsLeft,
-                releaseClause: null,
-                squadRolePromised: (pIdx < 11 ? 'Important' : 'Rotation') as SquadRolePromised,
-                xtv: 0,
-                birthDay: rng.nextInt(1, 28),
-                birthMonth: rng.nextInt(1, 12),
-                spawnType: 'REAL',
-                originPlayerId: null,
-                formEma: 6.7,
-                isHomegrown: pIdx < 4 || pIdx % 3 === 0,
-                seasonStats: {
-                  appearances: 0,
-                  starts: 0,
-                  minutes: 0,
-                  goals: 0,
-                  assists: 0,
-                  cleanSheets: 0,
-                  yellowCards: 0,
-                  redCards: 0,
-                  ratingSum: 0,
-                  avgRating: 0,
-                },
-              };
-              p.xtv = calculateXTV(p, clubPrestige);
-              players[pid] = p;
-              return p;
-            })
-          : squadTemplate.map((pos, pIdx) => {
-        const fn = firstPool[(cIdx * 7 + pIdx * 3) % firstPool.length];
-        const ln = lastPool[(cIdx * 5 + pIdx * 7) % lastPool.length];
-        const age = clamp(18 + ((cIdx * 3 + pIdx * 5) % 16), 18, 34);
-        const isStarter = pIdx < 11;
+
+      const filteredHydrated = hydrated
+        ? hydrated.players.filter((hp) => {
+            if (usedLegacyIds.has(hp.legacyPlayerId)) return false;
+            const key = `${normExpansionClubKey(hp.firstName)}::${normExpansionClubKey(hp.lastName)}::${hp.primaryPosition}`;
+            if (excludedCorePlayerKeys?.has(key)) return false;
+            return true;
+          })
+        : [];
+
+      const cappedHydrated = (() => {
+        if (filteredHydrated.length <= 30) return filteredHydrated;
+        const gks = filteredHydrated
+          .filter((hp) => hp.primaryPosition === 'GK')
+          .sort((a, b) => b.baselineOvr - a.baselineOvr);
+        const out = filteredHydrated
+          .filter((hp) => hp.primaryPosition !== 'GK')
+          .sort((a, b) => b.baselineOvr - a.baselineOvr);
+        return [...gks.slice(0, 3), ...out].slice(0, 30);
+      })();
+
+      const makeProceduralPlayer = (pos: Position, pIdx: number, isStarter: boolean): Player => {
+        let fn = firstPool[clubRng.nextInt(0, firstPool.length - 1)];
+        let ln = lastPool[clubRng.nextInt(0, lastPool.length - 1)];
+        for (let attempt = 0; attempt < 12; attempt++) {
+          const sameMono = normExpansionClubKey(fn) === normExpansionClubKey(ln);
+          const collidesCore = excludedCorePlayerKeys?.has(
+            `${normExpansionClubKey(fn)}::${normExpansionClubKey(ln)}::${pos}`
+          );
+          if (!sameMono && !collidesCore) break;
+          fn = firstPool[clubRng.nextInt(0, firstPool.length - 1)];
+          ln = lastPool[clubRng.nextInt(0, lastPool.length - 1)];
+        }
+        const age = clubRng.nextInt(18, 34);
         const baseOvr = clamp(
-          Math.round(clubPrestige - (isStarter ? 0 : 4) + rng.nextInt(-2, 3)),
+          Math.round(clubPrestige - (isStarter ? 0 : 4) + clubRng.nextInt(-2, 3)),
           44,
           82
         );
-        const potential = clamp(baseOvr + (age <= 22 ? rng.nextInt(4, 11) : rng.nextInt(0, 3)), baseOvr, 88);
+        const rawPot = clamp(
+          baseOvr + (age <= 22 ? clubRng.nextInt(4, 11) : clubRng.nextInt(0, 3)),
+          baseOvr,
+          88
+        );
+        const potential =
+          age >= 30 ? baseOvr : age === 29 ? Math.min(rawPot, baseOvr + 1) : age >= 26 ? Math.min(rawPot, baseOvr + 2) : rawPot;
         const posGroup = getPositionGroup(pos);
         const groupRoles = ROLE_OPTIONS_BY_GROUP[posGroup];
         const preferredRoles = groupRoles.slice(0, Math.min(3, groupRoles.length)).map((role, rIdx) => ({
@@ -1860,7 +1840,7 @@ export function buildUefaExpansionEntities(seed: number): {
             | 'Role++',
         }));
 
-        const statBase = (delta: number) => clamp(baseOvr + delta + rng.nextInt(-3, 4), 35, 92);
+        const statBase = (delta: number) => clamp(baseOvr + delta + clubRng.nextInt(-3, 4), 35, 92);
         const attributes = {
           pace: statBase(pos === 'LW' || pos === 'RW' ? 6 : pos === 'GK' ? -22 : 1),
           shooting: statBase(pos === 'ST' ? 5 : pos === 'CB' || pos === 'GK' ? -20 : -2),
@@ -1884,11 +1864,11 @@ export function buildUefaExpansionEntities(seed: number): {
           weakFoot: (pIdx % 3 === 0 ? 4 : 3) as 1 | 2 | 3 | 4 | 5,
           skillMoves: (pos === 'GK' ? 1 : pos === 'ST' || pos === 'CAM' ? 3 : 2) as 1 | 2 | 3 | 4 | 5,
           bodyType: 'Average',
-          accelerate: rng.pick<AcceleRATE>(['Controlled', 'Explosive', 'Lengthy']),
+          accelerate: clubRng.pick<AcceleRATE>(['Controlled', 'Explosive', 'Lengthy']),
           baselineOvr: baseOvr,
           dynamicOvrMod: 0,
           potential,
-          growthProfile: rng.pick<GrowthProfile>([
+          growthProfile: clubRng.pick<GrowthProfile>([
             'Default',
             'Consistent Performer',
             'Explosive Start',
@@ -1898,7 +1878,7 @@ export function buildUefaExpansionEntities(seed: number): {
           recentRatings: [],
           recentMinutes: [],
           primaryPosition: pos,
-          secondaryPositions: deriveSecondaryPositions(pos, rng),
+          secondaryPositions: deriveSecondaryPositions(pos, clubRng),
           preferredRoles,
           attributes,
           igs:
@@ -1908,14 +1888,14 @@ export function buildUefaExpansionEntities(seed: number): {
             attributes.dribbling +
             attributes.defending +
             attributes.physical,
-          playStyles: deriveDatapackPlayStyles(pos, baseOvr, attributes, rng),
-          personality: rng.pick<Personality>([
+          playStyles: deriveDatapackPlayStyles(pos, baseOvr, attributes, clubRng),
+          personality: clubRng.pick<Personality>([
             'Team Player',
             'Individual',
             'Ultimate Professional',
             'Normal',
           ]),
-          temper: rng.pick<Temper>(['Calm', 'Normal', 'Hot Temper']),
+          temper: clubRng.pick<Temper>(['Calm', 'Normal', 'Hot Temper']),
           morale: 72,
           fitness: 96,
           sharpness: 80,
@@ -1924,12 +1904,12 @@ export function buildUefaExpansionEntities(seed: number): {
           suspendedMatches: 0,
           clubId,
           wageWeekly,
-          contractYearsLeft: rng.nextInt(1, 4),
+          contractYearsLeft: clubRng.nextInt(1, 4),
           releaseClause: null,
           squadRolePromised: (isStarter ? 'Important' : 'Rotation') as SquadRolePromised,
           xtv: 0,
-          birthDay: rng.nextInt(1, 28),
-          birthMonth: rng.nextInt(1, 12),
+          birthDay: clubRng.nextInt(1, 28),
+          birthMonth: clubRng.nextInt(1, 12),
           spawnType: 'REAL',
           originPlayerId: null,
           formEma: 6.7,
@@ -1950,7 +1930,138 @@ export function buildUefaExpansionEntities(seed: number): {
         p.xtv = calculateXTV(p, clubPrestige);
         players[pid] = p;
         return p;
-      });
+      };
+
+      const clubPlayers: Player[] =
+        cappedHydrated.length >= 15
+          ? cappedHydrated.map((hp, pIdx) => {
+              usedLegacyIds.add(hp.legacyPlayerId);
+              const pos = hp.primaryPosition;
+              const baseOvr = hp.baselineOvr;
+              const rawPot = Math.max(baseOvr, hp.potential);
+              const potential =
+                hp.age >= 30
+                  ? baseOvr
+                  : hp.age === 29
+                    ? Math.min(rawPot, baseOvr + 1)
+                    : hp.age >= 26
+                      ? Math.min(rawPot, baseOvr + 2)
+                      : rawPot;
+              const cleanFirst =
+                hp.firstName &&
+                hp.lastName &&
+                normExpansionClubKey(hp.firstName) === normExpansionClubKey(hp.lastName)
+                  ? ''
+                  : hp.firstName;
+              const posGroup = getPositionGroup(pos);
+              const groupRoles = ROLE_OPTIONS_BY_GROUP[posGroup];
+              const preferredRoles = groupRoles
+                .slice(0, Math.min(3, groupRoles.length))
+                .map((role, rIdx) => ({
+                  role,
+                  affinity: (rIdx === 0 && baseOvr >= 70 ? 'Role++' : rIdx <= 1 ? 'Role+' : 'Familiar') as
+                    | 'Familiar'
+                    | 'Role+'
+                    | 'Role++',
+                }));
+              const pid = `exp-pl-${clubId}-${hp.legacyPlayerId}`;
+              const wageWeekly = Math.max(900, Math.round(Math.pow(Math.max(40, baseOvr - 35), 2.1) * 18));
+              const p: Player = {
+                id: pid,
+                firstName: cleanFirst,
+                lastName: hp.lastName,
+                age: hp.age,
+                nationality: hp.nationality || spec.country,
+                heightCm: hp.heightCm,
+                weightKg: hp.weightKg,
+                preferredFoot: hp.preferredFoot,
+                weakFoot: clamp(hp.weakFoot, 1, 5) as 1 | 2 | 3 | 4 | 5,
+                skillMoves: clamp(hp.skillMoves, 1, 5) as 1 | 2 | 3 | 4 | 5,
+                bodyType: 'Average',
+                accelerate: clubRng.pick<AcceleRATE>(['Controlled', 'Explosive', 'Lengthy']),
+                baselineOvr: baseOvr,
+                dynamicOvrMod: 0,
+                potential,
+                growthProfile: clubRng.pick<GrowthProfile>([
+                  'Default',
+                  'Consistent Performer',
+                  'Explosive Start',
+                  'Late Bloomer',
+                ]),
+                growthProgress: 0,
+                recentRatings: [],
+                recentMinutes: [],
+                primaryPosition: pos,
+                secondaryPositions:
+                  hp.secondaryPositions.length > 0
+                    ? hp.secondaryPositions.filter((sp) => sp !== pos).slice(0, 6)
+                    : deriveSecondaryPositions(pos, clubRng),
+                preferredRoles,
+                attributes: hp.attributes,
+                igs:
+                  hp.attributes.pace +
+                  hp.attributes.shooting +
+                  hp.attributes.passing +
+                  hp.attributes.dribbling +
+                  hp.attributes.defending +
+                  hp.attributes.physical,
+                playStyles: deriveDatapackPlayStyles(pos, baseOvr, hp.attributes, clubRng),
+                personality: clubRng.pick<Personality>([
+                  'Team Player',
+                  'Individual',
+                  'Ultimate Professional',
+                  'Normal',
+                ]),
+                temper: clubRng.pick<Temper>(['Calm', 'Normal', 'Hot Temper']),
+                morale: 74,
+                fitness: 96,
+                sharpness: 82,
+                injuredWeeks: 0,
+                yellowCardsSeason: 0,
+                suspendedMatches: 0,
+                clubId,
+                wageWeekly,
+                contractYearsLeft: hp.contractYearsLeft,
+                releaseClause: null,
+                squadRolePromised: (pIdx < 11 ? 'Important' : 'Rotation') as SquadRolePromised,
+                xtv: 0,
+                birthDay: clubRng.nextInt(1, 28),
+                birthMonth: clubRng.nextInt(1, 12),
+                spawnType: 'REAL',
+                originPlayerId: null,
+                formEma: 6.7,
+                isHomegrown: pIdx < 4 || pIdx % 3 === 0,
+                seasonStats: {
+                  appearances: 0,
+                  starts: 0,
+                  minutes: 0,
+                  goals: 0,
+                  assists: 0,
+                  cleanSheets: 0,
+                  yellowCards: 0,
+                  redCards: 0,
+                  ratingSum: 0,
+                  avgRating: 0,
+                },
+              };
+              p.xtv = calculateXTV(p, clubPrestige);
+              players[pid] = p;
+              return p;
+            })
+          : squadTemplate.map((pos, pIdx) => makeProceduralPlayer(pos, pIdx, pIdx < 11));
+
+      if (cappedHydrated.length >= 15) {
+        let gkCount = clubPlayers.filter((p) => p.primaryPosition === 'GK').length;
+        let fillIdx = clubPlayers.length;
+        while (gkCount < 2) {
+          clubPlayers.push(makeProceduralPlayer('GK', fillIdx++, false));
+          gkCount += 1;
+        }
+        while (clubPlayers.length < 16) {
+          const pos = squadTemplate[fillIdx % squadTemplate.length];
+          clubPlayers.push(makeProceduralPlayer(pos === 'GK' ? 'CM' : pos, fillIdx++, false));
+        }
+      }
 
       const preset = findFormationPreset('4-3-3 Holding');
       const tactics = autoPickBestLineup(clubPlayers, {
@@ -1967,10 +2078,13 @@ export function buildUefaExpansionEntities(seed: number): {
         benchPlayerIds: [],
       });
 
-      const mgrFirst = firstPool[(cIdx + 2) % firstPool.length];
-      const mgrLast = lastPool[(cIdx + 4) % lastPool.length];
+      let proceduralMgrName = `${firstPool[clubRng.nextInt(0, firstPool.length - 1)]} ${lastPool[clubRng.nextInt(0, lastPool.length - 1)]}`;
+      for (let attempt = 0; attempt < 8 && usedProceduralMgrs.has(proceduralMgrName); attempt++) {
+        proceduralMgrName = `${firstPool[clubRng.nextInt(0, firstPool.length - 1)]} ${lastPool[clubRng.nextInt(0, lastPool.length - 1)]}`;
+      }
+      usedProceduralMgrs.add(proceduralMgrName);
       const manager: ClubManager = {
-        name: hydrated?.manager?.name ?? `${mgrFirst} ${mgrLast}`,
+        name: hydrated?.manager?.name ?? proceduralMgrName,
         nationality: hydrated?.manager?.nationality && hydrated.manager.nationality !== 'Unknown'
           ? hydrated.manager.nationality
           : spec.country,

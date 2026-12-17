@@ -113,7 +113,7 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
 
   const objectiveLabel = focusedClub
     ? formatBoardObjectiveItalian(focusedClub.boardObjective, focusedClub.prestige, league.tier)
-    : 'Obiettivo Stagionale';
+    : 'Season Objective';
 
   const nextMatchCtx = useMemo(
     () =>
@@ -257,14 +257,14 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
                 style={{ color: bannerTheme.mutedColor }}
                 className="text-xs font-bold mt-1"
               >
-                {focusedRank}° in classifica
+                #{focusedRank} in Table
               </div>
               <div
                 style={{ color: bannerTheme.mutedColor }}
                 className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-mono-num font-bold"
               >
                 <span>
-                  <AnimatedNumber value={focusedRow.points} mode="subtle" /> PT
+                  <AnimatedNumber value={focusedRow.points} mode="subtle" /> PTS
                 </span>
                 <span aria-hidden="true">•</span>
                 <span>
@@ -292,7 +292,7 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/10 px-3 py-2 gap-2 sm:gap-0">
           <div className="sm:pr-3 flex flex-col justify-center gap-1.5">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-              Ultime 5 Partite
+              Last 5 Matches
             </span>
             <div className="flex items-center gap-1.5">
               {lastFiveSlots.map((res, i) => (
@@ -300,12 +300,12 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
                   key={i}
                   title={
                     res === 'W'
-                      ? 'Vittoria'
+                      ? 'Win'
                       : res === 'D'
-                        ? 'Pareggio'
+                        ? 'Draw'
                         : res === 'L'
-                          ? 'Sconfitta'
-                          : 'Da disputare'
+                          ? 'Loss'
+                          : 'Scheduled'
                   }
                   className={`h-7 w-7 rounded-full border text-[11px] font-extrabold inline-flex items-center justify-center transition-transform duration-150 hover:scale-110 ${
                     res === 'W'
@@ -325,7 +325,7 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
 
           <div className="sm:pl-3.5 pt-2 sm:pt-0 flex flex-col justify-center gap-1">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-              Obiettivo Stagionale
+              Season Objective
             </span>
             <div className="flex items-center gap-2">
               <Star className="h-5 w-5 shrink-0 fill-white text-white" />
@@ -348,14 +348,14 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
             <Calendar className="h-3.5 w-3.5 text-white" />
-            <span>Prossima Giornata</span>
+            <span>Next Matchday</span>
           </div>
           <div className="flex items-center gap-1.5">
             {showAllRoundMatches && (
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  aria-label="Giornata precedente"
+                  aria-label="Previous Matchday"
                   disabled={nextMatchCtx.matchweek <= 1}
                   onClick={() => setRoundOverride(Math.max(1, nextMatchCtx.matchweek - 1))}
                   className="h-6 w-6 rounded-full border border-white/15 bg-black/25 text-slate-300 inline-flex items-center justify-center hover:border-white/40 disabled:opacity-35"
@@ -364,7 +364,7 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
                 </button>
                 <button
                   type="button"
-                  aria-label="Giornata successiva"
+                  aria-label="Next Matchday"
                   disabled={nextMatchCtx.matchweek >= nextMatchCtx.totalMatchweeks}
                   onClick={() =>
                     setRoundOverride(
@@ -378,7 +378,7 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
               </div>
             )}
             <span className="text-[11px] font-bold text-slate-300 font-mono-num">
-              Giornata {nextMatchCtx.matchweek} di {nextMatchCtx.totalMatchweeks}
+              Matchday {nextMatchCtx.matchweek} of {nextMatchCtx.totalMatchweeks}
             </span>
           </div>
         </div>
@@ -433,8 +433,8 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
               aria-expanded={showAllRoundMatches}
               title={
                 showAllRoundMatches
-                  ? 'Nascondi tutte le partite della giornata'
-                  : 'Consulta tutte le partite della giornata'
+                  ? 'Hide all matchday fixtures'
+                  : 'Show all matchday fixtures'
               }
               onClick={() => setShowAllRoundMatches((v) => !v)}
               className="shrink-0 h-8 w-8 rounded-full border border-white/15 bg-black/25 text-slate-300 inline-flex items-center justify-center hover:border-white/60 hover:text-white transition"
@@ -449,8 +449,8 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
         ) : (
           <div className="text-xs text-slate-400 py-2 text-center">
             {focusedRow.played > 0
-              ? 'Calendario completato per questa stagione.'
-              : 'Calendario in attesa di avvio.'}
+              ? 'Season fixtures completed.'
+              : 'Fixtures pending kickoff.'}
           </div>
         )}
 
@@ -513,11 +513,11 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
             <TrendingUp className="h-3.5 w-3.5 text-white" />
-            <span>Andamento in Stagione</span>
+            <span>Season Trajectory</span>
             {rankHistory.maxPlayedMw === 0 && (
               <span
-                title="Giornata 1: nessuna gara disputata"
-                aria-label="Giornata 1: nessuna gara disputata"
+                title="Matchday 1: no matches played yet"
+                aria-label="Matchday 1: no matches played yet"
                 className="inline-flex items-center justify-center h-4 w-4 rounded-full border border-white/25 bg-white/10 text-white"
               >
                 <AlertCircle className="h-2.5 w-2.5" />
@@ -543,7 +543,7 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
                     key={cid}
                     type="button"
                     onClick={() => toggleCompareClub(cid)}
-                    title={`Rimuovi ${c.name}`}
+                    title={`Remove ${c.name}`}
                     className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/30 px-2 py-0.5 text-[10px] font-bold text-slate-200 hover:border-rose-400/50"
                   >
                     <span
@@ -562,7 +562,7 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
               className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/25 px-2 py-0.5 text-[10px] font-bold text-slate-300 hover:border-white/60 hover:text-white"
             >
               <Plus className="h-2.5 w-2.5" />
-              Confronta
+              Compare
             </button>
 
             {compareOpen && (
@@ -601,7 +601,7 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
             viewBox={`0 0 ${svgW} ${svgH}`}
             className="w-full h-full max-h-[136px] overflow-visible"
             role="img"
-            aria-label={`Andamento posizione in classifica per ${focusedClub?.name}`}
+            aria-label={`League rank trajectory for ${focusedClub?.name}`}
           >
             {/* Horizontal rank grid lines (1° at top -> N° at bottom) */}
             {yTicks.map((tick) => {
@@ -626,7 +626,7 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
                     fill="currentColor"
                     opacity="0.65"
                   >
-                    {tick}°
+                    {tick}
                   </text>
                 </g>
               );
@@ -712,14 +712,14 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
 
           {hoveredPoint && (
             <div className="pointer-events-none absolute top-1 left-1/2 -translate-x-1/2 rounded-lg border border-white/15 bg-slate-950/95 px-2.5 py-1 text-[10.5px] font-bold text-white shadow-lg pb-preserve-dark">
-              {state.clubs[hoveredPoint.clubId]?.shortName} • G{hoveredPoint.mw} • {hoveredPoint.rank}° ({hoveredPoint.points} PT)
+              {state.clubs[hoveredPoint.clubId]?.shortName} • MD{hoveredPoint.mw} • #{hoveredPoint.rank} ({hoveredPoint.points} PTS)
             </div>
           )}
         </div>
       </AuraCard>
 
       {/* ============================================================ */}
-      {/* D. STATISTICHE CAMPIONATO (MARCATORI / ASSIST / DIFESA)      */}
+      {/* D. LEAGUE LEADERS (TOP SCORER / ASSISTER / BEST DEFENSE)      */}
       {/* ============================================================ */}
       <AuraCard
         delayIndex={3}
@@ -728,7 +728,7 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
       >
         <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
           <BarChart3 className="h-3.5 w-3.5 text-white" />
-          <span>Statistiche Campionato</span>
+          <span>League Leaders</span>
         </div>
 
         <div className="grid grid-cols-3 divide-x divide-white/10">
@@ -743,13 +743,13 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
                 <PlayerAvatar player={statLeaders.topScorer} size="xs" variant="cutout" />
                 <div className="min-w-0">
                   <div className="text-[10px] font-semibold text-slate-400 truncate">
-                    Miglior marcatore
+                    Top Scorer
                   </div>
                   <div className="text-xs font-extrabold text-white truncate">
                     {statLeaders.topScorer.lastName}
                   </div>
                   <div className="text-[11px] font-mono-num font-bold text-white">
-                    {statLeaders.topScorer.seasonStats.goals} gol
+                    {statLeaders.topScorer.seasonStats.goals} goals
                   </div>
                 </div>
               </button>
@@ -760,10 +760,10 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
                 </div>
                 <div className="min-w-0">
                   <div className="text-[10px] font-semibold text-slate-400 truncate">
-                    Miglior marcatore
+                    Top Scorer
                   </div>
                   <div className="text-xs font-extrabold text-white">—</div>
-                  <div className="text-[11px] font-mono-num font-bold text-slate-300">0 gol</div>
+                  <div className="text-[11px] font-mono-num font-bold text-slate-300">0 goals</div>
                 </div>
               </>
             )}
@@ -780,13 +780,13 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
                 <PlayerAvatar player={statLeaders.topAssister} size="xs" variant="cutout" />
                 <div className="min-w-0">
                   <div className="text-[10px] font-semibold text-slate-400 truncate">
-                    Miglior assistman
+                    Top Assister
                   </div>
                   <div className="text-xs font-extrabold text-white truncate">
                     {statLeaders.topAssister.lastName}
                   </div>
                   <div className="text-[11px] font-mono-num font-bold text-cyan-300">
-                    {statLeaders.topAssister.seasonStats.assists} assist
+                    {statLeaders.topAssister.seasonStats.assists} assists
                   </div>
                 </div>
               </button>
@@ -797,10 +797,10 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
                 </div>
                 <div className="min-w-0">
                   <div className="text-[10px] font-semibold text-slate-400 truncate">
-                    Miglior assistman
+                    Top Assister
                   </div>
                   <div className="text-xs font-extrabold text-white">—</div>
-                  <div className="text-[11px] font-mono-num font-bold text-slate-300">0 assist</div>
+                  <div className="text-[11px] font-mono-num font-bold text-slate-300">0 assists</div>
                 </div>
               </>
             )}
@@ -817,14 +817,14 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
                 <ClubCrest club={state.clubs[statLeaders.bestDefense.row.clubId]} size="sm" />
                 <div className="min-w-0">
                   <div className="text-[10px] font-semibold text-slate-400 truncate">
-                    Miglior difesa
+                    Best Defense
                   </div>
                   <div className="text-xs font-extrabold text-white truncate">
                     {state.clubs[statLeaders.bestDefense.row.clubId]?.shortName ??
                       state.clubs[statLeaders.bestDefense.row.clubId]?.name}
                   </div>
                   <div className="text-[11px] font-mono-num font-bold text-emerald-300">
-                    {statLeaders.bestDefense.goalsAgainst} gol
+                    {statLeaders.bestDefense.goalsAgainst} GA
                   </div>
                 </div>
               </button>
@@ -835,10 +835,10 @@ export const CompetitionCenter: React.FC<CompetitionCenterProps> = ({
                 </div>
                 <div className="min-w-0">
                   <div className="text-[10px] font-semibold text-slate-400 truncate">
-                    Miglior difesa
+                    Best Defense
                   </div>
                   <div className="text-xs font-extrabold text-white">—</div>
-                  <div className="text-[11px] font-mono-num font-bold text-slate-300">0 gol</div>
+                  <div className="text-[11px] font-mono-num font-bold text-slate-300">0 GA</div>
                 </div>
               </>
             )}

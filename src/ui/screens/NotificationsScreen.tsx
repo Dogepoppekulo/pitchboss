@@ -248,7 +248,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
             })}
             {visibleInbox.length === 0 && (
               <div className="pb-panel p-6 text-center text-xs text-slate-400">
-                Nessun messaggio in questa vista.
+                No messages in this view.
               </div>
             )}
           </div>

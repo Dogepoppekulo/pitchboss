@@ -32,7 +32,7 @@ function main() {
   const t3 = Object.values(career.clubs).filter((c) => career.leagues.find((l) => l.id === c.leagueId)?.tier === 3).slice(0, 4);
   const sampleClubs = [...t1, ...t2, ...t3];
 
-  console.log('\n=== PITCHBOSS 27 10-SEASON YOUTH, TRAINING & ACWR BALANCER ===');
+  console.log('\n=== PITCHBOSS 10-SEASON YOUTH, TRAINING & ACWR BALANCER ===');
 
   // ── 1 & 4. 10-Season Academy Intake Conversion (target 10% - 18%) & Anatomical Coherence ──
   const graduates: { player: Player; readinessOvr: number }[] = [];

@@ -1,3 +1,7 @@
+import {
+  SeasonDatabaseId,
+  normalizeSeasonDatabaseId,
+} from '../core-domain/season-database';
 import { CareerState } from '../core-domain/types';
 
 const DB_NAME = 'pitchboss27_db';
@@ -50,7 +54,10 @@ export async function loadCareerFromStorage(): Promise<CareerState | null> {
     if (!result || typeof result !== 'object' || !result.userClubId || !result.clubs) {
       return null;
     }
-    return result;
+    return {
+      ...result,
+      databaseSeason: normalizeSeasonDatabaseId(result.databaseSeason),
+    };
   } catch {
     return null;
   }
@@ -79,6 +86,7 @@ export interface SaveSlotSummary {
   clubName: string;
   managerName: string;
   season: number;
+  databaseSeason?: SeasonDatabaseId;
   matchweek: number;
   currentDate: string;
   savedAt: string;
@@ -97,6 +105,7 @@ export async function saveCareerToSlot(slotId: SaveSlotId, state: CareerState): 
       clubName: club?.name ?? state.userClubId,
       managerName: state.managerName,
       season: state.season,
+      databaseSeason: normalizeSeasonDatabaseId(state.databaseSeason),
       matchweek: state.matchweek,
       currentDate: state.currentDate,
       savedAt: new Date().toISOString(),
@@ -127,7 +136,10 @@ export async function loadCareerFromSlot(slotId: SaveSlotId): Promise<CareerStat
     });
     db.close();
     if (!raw || !raw.state || !raw.state.userClubId || !raw.state.clubs) return null;
-    return raw.state;
+    return {
+      ...raw.state,
+      databaseSeason: normalizeSeasonDatabaseId(raw.state.databaseSeason),
+    };
   } catch {
     return null;
   }
@@ -202,10 +214,16 @@ export function parseImportedCareerJson(rawJson: string): {
     ) {
       return {
         ok: false,
-        error: 'Struttura salvataggio incompleta o incompatibile con PitchBoss 27.',
+        error: 'Incomplete or incompatible save file for PITCHBOSS.',
       };
     }
-    return { ok: true, state: obj as CareerState };
+    return {
+      ok: true,
+      state: {
+        ...(obj as CareerState),
+        databaseSeason: normalizeSeasonDatabaseId(obj.databaseSeason),
+      },
+    };
   } catch {
     return { ok: false, error: 'Impossibile leggere il JSON del salvataggio.' };
   }
